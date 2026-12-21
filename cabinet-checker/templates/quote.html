@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能柜体报价工具 · 图片/CAD 自动识别</title>
+<style>
+:root{
+  --ink:#5b3a24; --ink2:#7a5236; --gold:#b0733a; --gold-soft:#f7ecdc;
+  --line:#e8dcc9; --paper:#fffdf8; --bg:#f5efe4; --muted:#8a7a68;
+  --amount:#b23a2e; --primary:#a8622e; --primary-light:#f7ecdc;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:"宋体",SimSun,"Songti SC",serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;}
+.app{max-width:1280px;margin:0 auto;padding:18px 18px 30px;}
+header{margin-bottom:16px;display:flex;align-items:baseline;gap:12px;}
+header h1{margin:0;font-size:18px;letter-spacing:.5px;color:var(--muted);font-weight:700;}
+header p{margin:0;color:#a08e78;font-size:12px;}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(139,90,40,.06);}
+.card h2{margin:0 0 12px;font-size:15px;letter-spacing:.5px;color:var(--ink);display:flex;align-items:center;gap:9px;}
+.card h2::before{content:"";width:3px;height:16px;background:var(--gold);border-radius:2px;}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{color:var(--muted);font-size:12px;}
+input,select,textarea{width:100%;padding:7px 9px;border:1px solid #dccdb6;border-radius:7px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light);}
+textarea{min-height:118px;resize:vertical;font-family:inherit;line-height:1.6;}
+.btn{padding:9px 16px;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit;font-weight:700;letter-spacing:.3px;}
+.btn-primary{background:var(--ink);color:#fff;}
+.btn-primary:hover{background:var(--ink2);}
+.btn-ghost{background:#fff;border:1px solid #dccdb6;color:var(--ink);}
+.btn-ghost:hover{background:#f9f1e5;}
+.btn-danger{background:#fff;border:1px solid #e8c4be;color:#b23a2e;}
+.btn-sm{padding:5px 8px;font-size:12px;}
+.hint{color:var(--muted);font-size:12px;margin-top:10px;line-height:1.7;}
+.hint code{background:#f5ecdd;padding:1px 5px;border-radius:4px;color:#7a5236;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:1100px;}
+.preset-table{min-width:0;}
+th,td{padding:5px 5px;border-bottom:1px solid #ecdfcc;text-align:center;vertical-align:middle;}
+th{background:#f5e9d7;color:#6b4a30;font-size:12px;font-weight:700;letter-spacing:.3px;white-space:nowrap;border:1px solid #d9b98a;border-bottom:2px solid #d9b98a;}
+td{border:1px solid #ecdfcc;}
+td input,td select{padding:3px 5px;font-size:12px;border-color:transparent;background:transparent;border-radius:5px;}
+td input:hover,td select:hover{border-color:#dccdb6;background:#fff;}
+td input:focus,td select:focus{background:#fff;}
+td.num input{max-width:82px;text-align:right;}
+.amount{color:var(--amount);font-weight:700;text-align:right;white-space:nowrap;font-size:13px;}
+.cell-qty{color:#a8622e;font-weight:700;white-space:nowrap;}
+.cell-no,.cell-room,.cell-sum{background:#fdf8ef;font-weight:700;}
+.cell-sum{color:var(--amount);font-size:14px;}
+.cell-img{position:relative;}
+.room-img{width:64px;height:64px;object-fit:cover;border:1px solid #d9b98a;border-radius:4px;display:block;margin:0 auto 3px;}
+.img-up{display:inline-block;font-size:11px;color:var(--primary);cursor:pointer;line-height:1.2;}
+.img-up input{display:none;}
+.actions{display:flex;gap:10px;flex-wrap:wrap;}
+.row-tools{display:flex;gap:3px;justify-content:center;}
+.quote-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-top:4px solid var(--gold);padding-top:14px;}
+.quote-head .logo{width:210px;max-width:45%;height:auto;object-fit:contain;display:block;}
+.quote-head .title-wrap{flex:1;min-width:260px;text-align:center;}
+.quote-en{font-size:11px;letter-spacing:3px;color:var(--gold);font-weight:700;text-transform:uppercase;margin-bottom:6px;text-align:center;}
+.quote-head .title-input{font-size:30px;font-weight:800;letter-spacing:2px;color:var(--ink);border:none;border-bottom:2px solid var(--gold);border-radius:0;padding:6px 2px 10px;width:100%;background:transparent;text-align:center;}
+.quote-head .title-input:focus{box-shadow:none;border-bottom-color:var(--gold);}
+.spec-line{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;padding:8px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.spec-line label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap;}
+.spec-line input{border:none;background:transparent;padding:3px 2px;font-size:13px;color:var(--ink);font-weight:700;min-width:0;}
+.spec-line input:focus{box-shadow:none;border-bottom:1px solid var(--gold);}
+.sub-title{margin-top:8px;text-align:center;}
+.sub-title input{text-align:center;border:none;background:transparent;font-weight:700;font-size:15px;letter-spacing:1px;color:var(--ink);padding:3px;}
+.sub-title input:focus{box-shadow:none;border-bottom:1px solid var(--gold);}
+.room-add-td{padding:8px 12px;border-top:1px dashed #dccdb6;background:#fdfaf3;}
+.room-add{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.room-add .add-item-name{max-width:280px;}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.chip{border:1px solid #dccdb6;background:#fff;border-radius:999px;padding:4px 9px;font-size:12px;cursor:pointer;color:var(--muted);line-height:1.2;}
+.chip:hover{border-color:var(--gold);color:#9c5f2c;background:var(--gold-soft);}
+.add-room-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:4px;}
+.add-room-bar .new-room-name{max-width:280px;}
+.total-card{background:var(--gold-soft);border-color:#d9b98a;}
+.total-card .total-box{display:flex;justify-content:flex-end;align-items:flex-end;gap:20px;flex-wrap:wrap;}
+.total-item{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.total-item span{color:var(--muted);font-size:12px;letter-spacing:.5px;}
+.total-item strong{font-size:18px;color:var(--ink);}
+.total-item input{width:120px;text-align:right;background:#fff;color:var(--ink);border:1px solid #d9b98a;}
+.total-item input:focus{border-color:var(--gold);box-shadow:none;}
+.grand-total{padding-left:26px;border-left:1px solid #d9b98a;}
+.grand-total strong{color:#a8562a;font-size:30px;font-weight:800;}
+.uppercase-note{color:var(--muted);font-size:12px;text-align:right;margin-top:14px;padding-top:12px;border-top:1px solid #ddd0ba;}
+.uppercase-note span{color:var(--ink);font-weight:700;}
+#toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#8a5630;color:#fff;padding:12px 22px;border-radius:8px;z-index:9999;box-shadow:0 8px 24px rgba(90,58,36,.2);font-size:14px;display:none;max-width:80vw;text-align:center;white-space:pre-wrap;}
+#toast.show{display:block;}
+.modal-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(90,58,36,.4);z-index:9998;display:none;align-items:center;justify-content:center;}
+.modal-mask.show{display:flex;}
+.modal{background:#fffdf8;border-radius:12px;padding:24px;max-width:400px;width:90%;box-shadow:0 12px 40px rgba(90,58,36,.25);}
+.modal h3{margin:0 0 12px;font-size:17px;}
+.modal p{margin:0 0 20px;color:var(--muted);line-height:1.6;}
+.modal .btns{display:flex;justify-content:flex-end;gap:10px;}
+@media(max-width:900px){
+  .app{padding:12px 10px 24px;}
+  .card{padding:12px 10px;margin-bottom:10px;}
+  .card h2{margin-bottom:10px;font-size:14px;}
+  .grid{grid-template-columns:repeat(2,1fr);gap:10px;}
+  input,select,textarea{padding:6px 8px;font-size:13px;}
+  textarea{min-height:96px;}
+  table{min-width:1000px;}
+  .preset-table{min-width:0;}
+  th,td{padding:4px 3px;font-size:11px;}
+  td input,td select{padding:2px 3px;font-size:11px;}
+  td.num input{max-width:58px;}
+  .amount,.cell-sum{font-size:11px;}
+  .quote-head{gap:12px;}
+  .quote-head .logo{width:150px;}
+  .quote-en{font-size:10px;letter-spacing:2px;}
+  .quote-head .title-input{font-size:22px;padding-bottom:8px;}
+  .spec-line{grid-template-columns:repeat(2,1fr);gap:6px;}
+  .room-add{padding:8px 10px;}
+  .chip{padding:3px 8px;font-size:11px;}
+  .total-card .total-box{gap:14px;}
+  .grand-total strong{font-size:24px;}
+  .total-item strong{font-size:16px;}
+  .btn{padding:8px 12px;font-size:12px;}
+  .hint{font-size:11px;}
+}
+@media print{
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .no-print{display:none !important;}
+  .card{box-shadow:none;border:1px solid #d9c3a5;page-break-inside:avoid;}
+  .app{max-width:none;padding:0;}
+  input,select,textarea,button{border:none !important;box-shadow:none !important;background:transparent !important;color:inherit !important;}
+  th,td{border:1px solid #b99e7c !important;}
+  .total-card{background:#fff !important;border:2px solid #b0733a !important;}
+  .total-item strong,.grand-total strong,.cell-sum,.amount{color:#b23a2e !important;}
+  .total-item span,.uppercase-note{color:#7a6a58 !important;}
+  .uppercase-note span{color:#5b3a24 !important;}
+  .grand-total{border-left:1px solid #d9b98a !important;}
+  .cell-no,.cell-room,.cell-sum{background:#f7ecdc !important;}
+  .spec-line{border-top:1px solid #d9c3a5;border-bottom:1px solid #d9c3a5;}
+  .quote-head{border-top:4px solid #b0733a !important;}
+}
+
+  /* ===== 智能识别面板 ===== */
+  .ai-card{border:2px solid var(--gold);background:linear-gradient(180deg,#fffaf1,#fffdf8);}
+  .ai-card h2::before{background:var(--primary);}
+  .ai-drop{border:2px dashed #d9b98a;border-radius:9px;padding:20px 14px;text-align:center;background:#fffaf0;cursor:pointer;transition:.2s;}
+  .ai-drop:hover,.ai-drop.drag{border-color:var(--primary);background:#fdf0e0;}
+  .ai-drop .ic{font-size:30px;}
+  .ai-drop .t{font-weight:700;color:var(--ink);margin:4px 0;}
+  .ai-drop .s{color:var(--muted);font-size:12px;}
+  .ai-drop input{display:none;}
+  .ai-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px;}
+  .ai-f{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;}
+  .ai-f img{width:100%;height:70px;object-fit:cover;display:block;background:#f5ecdd;}
+  .ai-f .fn{font-size:10px;padding:3px 18px 4px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ai-f .rm{position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:50%;border:none;background:rgba(90,58,36,.65);color:#fff;font-size:12px;line-height:19px;cursor:pointer;padding:0;}
+  .ai-url{margin-top:10px;}
+  .ai-url textarea{min-height:56px;font-size:12px;}
+  .ai-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+  .ai-diag{margin-top:12px;display:none;}
+  .ai-diag.show{display:block;}
+  .ai-diag h3{font-size:13px;margin:0 0 8px;color:var(--ink);}
+  .diag-item{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#fff;font-size:12px;}
+  .diag-item .dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;}
+  .diag-item .dh b{color:var(--primary);}
+  .diag-tag{font-size:10px;padding:1px 7px;border-radius:10px;background:var(--gold-soft);color:var(--ink2);}
+  .diag-tag.good{background:#e8f7f0;color:#1a9c6b;}
+  .diag-tag.warn{background:#fff3e6;color:#c96a1b;}
+  .diag-tag.err{background:#fdecec;color:#b23a2e;}
+  .diag-item .ocr{color:var(--muted);font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:56px;overflow:auto;}
+  .spin{display:inline-block;width:14px;height:14px;border:3px solid #e8dcc9;border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:5px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ai-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;}
+  /* 联动提示 */
+  .linkage-tip{background:#fff6e6;border:1px solid #f0c98a;color:#9a5b12;border-radius:7px;padding:7px 10px;font-size:12px;margin:6px 0;line-height:1.5;}
+  .linkage-tip b{color:#b23a2e;}
+  /* 尺寸偏大提示 */
+  .size-warn{background:#fdecec;border:1px solid #f0b2ac;color:#b23a2e;border-radius:7px;padding:7px 10px;font-size:12px;line-height:1.5;}
+  /* 预设同步提示条 */
+  .sync-tip{font-size:11px;color:#1a9c6b;margin-left:8px;opacity:0;transition:opacity .25s;}
+  .sync-tip.show{opacity:1;}
+  /* 表格/图片自适应：表格内缩略图保持固定方形，仅限制最大宽度防止溢出 */
+  .table-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+  .cell-img{max-width:96px;}
+  .room-img{max-width:100%;object-fit:cover;}
+  /* 图片单位选项 + 空间描述 */
+  .ai-opts{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:12px;}
+  @media(max-width:640px){.ai-opts{grid-template-columns:1fr;}}
+  .ai-opt{border:1px solid #ecdcc4;border-radius:9px;padding:9px 11px;background:#fff;}
+  .ai-opt > label{display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+  .ai-opt .sub{font-size:11px;color:var(--muted);font-weight:400;margin-left:4px;}
+  .ai-opt select,.ai-opt textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;font-family:inherit;}
+  .ai-opt textarea{min-height:52px;resize:vertical;}
+  .ai-unit-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .ai-unit-row select{width:auto;min-width:130px;}
+  .ai-unit-hint{font-size:11px;color:var(--primary);}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="no-print" style="display:block;">
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;">
+      <h1>智能柜体报价工具</h1>
+      <p>丢草图 / 图片 / CAD / 效果图链接 → 自动识别空间、尺寸、构件 → 生成报价单</p>
+    </div>
+    <div style="margin-top:8px;font-size:12px;color:var(--muted);">
+      <b style="color:var(--primary);">智能报价</b> · 图片 / CAD / 酷家乐清单 / 方案链接 一次识别，自动整理空间、尺寸与内部小项
+    </div>
+  </header>
+
+  <section class="card" id="brandCard">
+    <div class="quote-head">
+      <img class="logo" src="data:image/png;base64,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" alt="DICOMO 全案定制">
+      <div class="title-wrap">
+        <div class="quote-en">QUOTATION LIST &middot; 全案定制报价</div>
+        <input class="title-input" id="f_title" value="DICOMO 全案定制报价清单（XXXXXX项目）" aria-label="报价清单抬头标题">
+        <div class="hint no-print" style="margin-top:8px;">抬头标题可直接点击修改（“XXXXXX”请改成实际项目/客户名）</div>
+      </div>
+    </div>
+    <div class="spec-line">
+      <label>风格：<input id="f_style" placeholder="如 现代简约"></label>
+      <label>柜体基材与工艺：<input id="f_material" value="颗粒板"></label>
+      <label>门型：<input id="f_door" value="平板"></label>
+      <label>环保等级：<input id="f_env" value="ENF"></label>
+    </div>
+    <div class="sub-title"><input id="f_tableName" value="全屋定制柜类表（表一）" aria-label="表格名称"></div>
+  </section>
+
+  <section class="card ai-card no-print" id="aiCard">
+    <h2>智能识别录入（图片 / CAD / 酷家乐清单 / 酷家乐链接）</h2>
+    <div class="ai-drop" id="aiDrop">
+      <div class="ic">🖼️</div>
+      <div class="t">点击选择或拖入：草图 / 尺寸图 / CAD(dxf) / 酷家乐清单(Excel) / PDF（可多选、可三类一起传）</div>
+      <div class="s">支持 png / jpg / webp / dxf / pdf / xlsx / xls / csv，一次最多 40 个</div>
+      <input type="file" id="aiFiles" multiple accept=".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff,.dxf,.pdf,.xlsx,.xls,.csv">
+    </div>
+    <div class="ai-files" id="aiFileList"></div>
+    <div class="ai-opts">
+      <div class="ai-opt">
+        <label>图片单位<span class="sub">图上数值按所选单位换算，表格统一用米</span></label>
+        <div class="ai-unit-row">
+          <select id="aiUnit">
+            <option value="mm" selected>㎜ 毫米（默认）</option>
+            <option value="cm">㎝ 厘米</option>
+            <option value="m">米 m</option>
+          </select>
+          <span class="ai-unit-hint">1000㎜ = 1米</span>
+        </div>
+      </div>
+      <div class="ai-opt">
+        <label>空间描述<span class="sub">提前写好材质与构件，识别后自动选取并生成小项</span></label>
+        <textarea id="aiDesc" placeholder="例：主卧衣柜，柜体按多层，柜门按烤漆，增加6个门铰，有灯带，2个抽屉"></textarea>
+      </div>
+    </div>
+    <div class="ai-url">
+      <label style="color:var(--muted);font-size:12px;">酷家乐方案链接（可选，每行一个；解析方案ID与类型作来源标注）</label>
+      <textarea id="aiKjlUrls" placeholder="https://yun.kujiale.com/design/3FO4MKC713A7/show"></textarea>
+    </div>
+    <div class="ai-url">
+      <label style="color:var(--muted);font-size:12px;">效果图链接（可选，每行一个，或逗号分隔；图片直链）</label>
+      <textarea id="aiUrls" placeholder="https://example.com/客厅效果图.jpg&#10;https://example.com/主卧.jpg"></textarea>
+    </div>
+    <div class="ai-bar">
+      <button class="btn btn-primary" id="aiBtn">🤖 识别并生成报价单</button>
+      <button class="btn btn-ghost" id="aiClearBtn">清空</button>
+      <span class="hint" style="margin:0;">识别后自动填入下方报价单，可继续修改。生成会替换现有内容。</span>
+    </div>
+    <div class="ai-note">说明：可<b>同时上传图片、CAD、酷家乐导出清单</b>三类不同文件，系统自动整理并<b>识别相同空间</b>，把柜子尺寸与内部小项分类归并到同一空间；按来源可信度（酷家乐清单 ＞ CAD ＞ 图片OCR）<b>自动同步矫正尺寸</b>，逐项在「识别诊断」显示矫正依据。构件从图上<b>文字标注</b>识别（柜体/柜门/门铰/抽屉/导轨/衣通/灯带/电源适配器/触摸开关/圆弧门/异形件）。内置联动：<b>抽屉→普通标配导轨</b>、<b>灯带→电源适配器+触摸开关</b>、<b>衣柜→衣通</b>、<b>餐边柜→灯带</b>。<b>尺寸明显偏大（超出家用柜常见范围）会高亮提示，方便人工更改。</b>酷家乐<b>分享链接</b>为动态渲染页，柜体尺寸需登录授权，仅作来源标注，请补充导出的清单(Excel)或图纸(DXF)用于矫正。<b>图片单位</b>默认 ㎜，若图纸用 ㎝ 或米，先选对应单位，图上数值会按该单位换算后填入表格（表格统一为米）。<b>空间描述</b>可提前写「柜体按多层、柜门按烤漆、增加6个门铰、有灯带」等，识别后自动选取对应材质项并生成所述构件及数量（灯带自动配电源适配器+触摸开关、抽屉自动配导轨）；描述里没定价的新材质项单价暂为 0，请到「小项价格预设」补价，补价后会自动同步。效果图无文字标注时，请在表格里手动补构件；数量与尺寸请按实际图纸核对。</div>
+    <div class="ai-diag" id="aiDiag">
+      <h3>识别诊断（逐项核对）</h3>
+      <div id="aiDiagList"></div>
+    </div>
+  </section>
+
+  <section class="card no-print">
+    <h2>文字快速录入（按空间）</h2>
+    <textarea id="quickInput" placeholder="用 # 开头表示空间，下面写这个空间的小项：&#10;#主卧1&#10;柜体 2.065×2.46 264&#10;柜门 2.065×2.46 255&#10;门铰五金 20个 5&#10;#餐边柜&#10;柜体 1.34×1.1 264&#10;灯带 3米 80"></textarea>
+    <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="parseBtn">解析并生成表格</button>
+      <button class="btn btn-ghost" id="clearInputBtn">清空输入框</button>
+      <span class="hint" style="margin:0;">注意：生成后会替换下方现有内容</span>
+    </div>
+    <details class="hint">
+      <summary style="cursor:pointer;color:var(--primary);">输入格式说明（点开查看）</summary>
+      <div style="margin-top:8px;">
+        · <b>空间行</b>：以 <code>#</code> 开头，如 <code>#主卧1</code>、<code>#餐边柜</code>；不写则归入“未分组空间”。<br>
+        · <b>面积类</b>（柜体/柜门）：<code>柜体 2.065×2.46 264</code>（单位米，数量=长×高）<br>
+        · <b>延米类</b>（灯带）：<code>灯带 3米 80</code><br>
+        · <b>按个</b>（五金/门铰/导轨）：<code>门铰五金 20个 5</code><br>
+        · 单价也可写 <code>单价264</code>；不写计价方式时按预设自动判断：柜体 m²(投影)、柜门 m²(展开)。<br>
+        · 数量按计价单位自动算：m²(展开)/m²(投影)=长×高；个/米=长。<br>
+        · 解析后请在下方表格里核对、修改，并可上传每个空间的示例图。
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2 class="no-print">报价单信息</h2>
+    <div class="grid">
+      <div class="field"><label>备注</label><input id="f_note" placeholder="其他说明，例如：此报价不含安装费"></div>
+    </div>
+  </section>
+
+  <section class="card no-print" id="presetCard">
+    <h2>小项价格预设 <span style="font-weight:400;color:var(--muted);font-size:12px;">（选小项时自动带入单价）</span></h2>
+    <div class="table-wrap">
+      <table class="preset-table">
+        <thead><tr><th style="width:44px;">序号</th><th>小项名称</th><th style="width:150px;">计价单位</th><th style="width:130px;">默认单价(元)</th><th style="width:70px;">操作</th></tr></thead>
+        <tbody id="presetBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-ghost btn-sm" id="addPresetBtn">+ 添加一项</button>
+      <button class="btn btn-primary btn-sm" id="savePresetBtn">保存预设</button>
+      <span class="sync-tip" id="syncTip"></span>
+      <button class="btn btn-ghost btn-sm" id="resetPresetBtn">恢复默认预设</button>
+      <span class="hint" style="margin:0;">改价格或计价方式会<b>立即自动同步</b>到下方报价表里所有同名小项；“保存预设”供下次打开继续使用。</span>
+    </div>
+  </section>
+
+  <section class="card" style="padding-bottom:16px;">
+    <h2 class="no-print">报价明细（按空间）</h2>
+    <div class="table-wrap">
+      <table id="quoteTable">
+        <thead><tr>
+          <th style="width:42px;">序号</th>
+          <th style="width:92px;">产品名称</th>
+          <th style="width:88px;">示例</th>
+          <th style="min-width:120px;">产品</th>
+          <th style="width:82px;">长/宽(m)</th>
+          <th style="width:76px;">高(m)</th>
+          <th style="width:70px;">深(m)</th>
+          <th style="width:82px;">计价单位</th>
+          <th style="width:72px;">数量</th>
+          <th style="width:74px;">单价</th>
+          <th style="width:88px;">金额</th>
+          <th style="width:84px;">合计</th>
+          <th style="width:70px;" class="no-print">操作</th>
+        </tr></thead>
+        <tbody id="quoteBody"></tbody>
+      </table>
+    </div>
+    <div class="add-room-bar no-print">
+      <input class="new-room-name" id="newRoomName" list="roomPresets" placeholder="输入或选择空间名，如 主卧 / 客厅 / 橱柜">
+      <button class="btn btn-ghost" id="addRoomBtn">+ 添加空间</button>
+      <button class="btn btn-ghost" id="resetTplBtn" title="恢复成默认的四个空间">恢复默认空间</button>
+    </div>
+    <div class="chip-row no-print" id="roomChips" style="margin-top:12px;"></div>
+  </section>
+
+  <section class="card total-card">
+    <div class="total-box">
+      <div class="total-item"><span>商品金额</span><strong id="sumAmount">¥0.00</strong></div>
+      <div class="total-item"><span>优惠减免（元）</span><input id="f_discount" type="number" value="0" step="0.01" style="width:120px;text-align:right;"></div>
+      <div class="total-item grand-total"><span>合计应付</span><strong id="grandTotal">¥0.00</strong></div>
+    </div>
+    <div class="uppercase-note">大写金额：<span id="upperAmount">零元整</span></div>
+  </section>
+
+  <div class="card actions no-print">
+    <button class="btn btn-primary" id="exportImageBtn" title="生成长图，手机和电脑显示完全一致，可直接发微信给客户">导出图片（推荐）</button>
+    <button class="btn btn-ghost" id="exportBtn">导出 Excel</button>
+    <button class="btn btn-ghost" id="printBtn">打印 / 存为 PDF</button>
+    <button class="btn btn-ghost" id="saveBtn">保存报价单</button>
+    <button class="btn btn-ghost" id="loadBtn">读取上次保存</button>
+    <button class="btn btn-ghost" id="saveTplBtn">保存为默认模板</button>
+    <button class="btn btn-danger" id="resetBtn">清空全部</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="modal-mask" id="confirmMask">
+  <div class="modal">
+    <h3>确认操作</h3>
+    <p id="confirmMsg"></p>
+    <div class="btns">
+      <button class="btn btn-ghost" id="confirmCancel">取消</button>
+      <button class="btn btn-primary" id="confirmOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="roomPresets">
+  <option value="主卧"></option><option value="主卧1"></option><option value="次卧"></option><option value="儿童房"></option>
+  <option value="书房"></option><option value="客厅"></option><option value="餐厅"></option>
+  <option value="餐边柜"></option><option value="厨房"></option><option value="橱柜"></option>
+  <option value="玄关"></option><option value="阳台"></option><option value="卫生间"></option>
+  <option value="浴室空间"></option><option value="鞋柜"></option><option value="客卧"></option><option value="客卧1"></option>
+</datalist>
+<datalist id="itemPresets"></datalist>
+
+<script>
+const METHOD_LABELS={unfold:'m²(展开)',projection:'m²(投影)',piece:'个',meter:'米'};
+const METHOD_UNITS={unfold:'m²',projection:'m²',piece:'个',meter:'米'};
+// ——小项价格预设——
+const DEFAULT_PRESETS=[
+  {name:'柜体（颗粒板）',method:'projection',price:260},
+  {name:'柜体（多层板）',method:'projection',price:360},
+  {name:'柜门（颗粒板）',method:'unfold',price:89},
+  {name:'柜门（欧松板）',method:'unfold',price:109},
+  {name:'柜体（PET）',method:'unfold',price:168},
+  {name:'柜体（进口PET）',method:'unfold',price:238},
+  {name:'柜体（吸塑）',method:'unfold',price:280},
+  {name:'柜体（烤漆）',method:'unfold',price:369},
+  {name:'玻璃铝框门',method:'unfold',price:298},
+  {name:'标配门铰',method:'piece',price:4.9},
+  {name:'科尔门铰',method:'piece',price:6.8},
+  {name:'海蒂诗门铰（8848i）',method:'piece',price:10},
+  {name:'抽屉',method:'piece',price:70},
+  {name:'圆弧门',method:'unfold',price:468},
+  {name:'普通标配导轨',method:'piece',price:14},
+  {name:'衣通',method:'meter',price:60},
+  {name:'灯带',method:'meter',price:44},
+  {name:'电源适配器',method:'piece',price:96},
+  {name:'触摸开关',method:'piece',price:48},
+  {name:'柜门（烤漆）',method:'unfold',price:0}
+];
+function isDoorName(name){return /^柜门/.test(String(name||'').trim());}
+function migrateDoorMethods(list,flag){
+  try{if(localStorage.getItem(flag)==='1')return;}catch(e){}
+  if(Array.isArray(list))list.forEach(it=>{if(isDoorName(it.name)&&it.method==='projection')it.method='unfold';});
+  try{localStorage.setItem(flag,'1');}catch(e){}
+}
+function migrateMeterUnits(list,flag){
+  try{if(localStorage.getItem(flag)==='1')return;}catch(e){}
+  if(Array.isArray(list))list.forEach(room=>{
+    if(!room||!Array.isArray(room.items))return;
+    room.items.forEach(it=>{
+      ['width','height','depth'].forEach(k=>{
+        const v=num(it[k]);
+        if(v>0&&v<1)it[k]=v*1000;
+      });
+      if(it.method==='piece'&&num(it.width)===0&&num(it.qty)>0)it.width=num(it.qty);
+      it.qty=1;
+    });
+  });
+  try{localStorage.setItem(flag,'1');}catch(e){}
+}
+let presets=DEFAULT_PRESETS.map(p=>Object.assign({},p));
+function findPreset(name){
+  const n=String(name||'').trim();
+  return presets.find(p=>p.name===n)||null;
+}
+function loadPresets(){
+  try{
+    const raw=localStorage.getItem('cabinet_quote_prices_v4');
+    if(raw){
+      const d=JSON.parse(raw);
+      if(Array.isArray(d)&&d.length)presets=d.map(p=>({
+        name:String(p.name||''),method:METHOD_LABELS[p.method]?p.method:'projection',price:num(p.price)
+      }));
+    }
+  }catch(e){}
+  DEFAULT_PRESETS.forEach(function(dp){
+    if(!presets.some(function(p){return p.name===dp.name;}))presets.push(Object.assign({},dp));
+  });
+  try{localStorage.setItem('cabinet_quote_prices_v4',JSON.stringify(presets));}catch(e){}
+  migrateDoorMethods(presets,'cabinet_quote_presets_units_v2');
+}
+function savePresetStorage(){
+  localStorage.setItem('cabinet_quote_prices_v4',JSON.stringify(presets));
+  toast('已保存 '+presets.length+' 个小项价格预设');
+}
+function presetRowHtml(p,i){
+  const opts=Object.keys(METHOD_LABELS).map(m=>'<option value="'+m+'"'+(p.method===m?' selected':'')+'>'+METHOD_LABELS[m]+'</option>').join('');
+  return '<tr>'+
+    '<td>'+(i+1)+'</td>'+
+    '<td><input list="itemPresets" value="'+esc(p.name)+'" data-pi="'+i+'" data-pk="name" placeholder="小项名称"></td>'+
+    '<td><select data-pi="'+i+'" data-pk="method">'+opts+'</select></td>'+
+    '<td class="num"><input type="number" step="0.01" value="'+esc(p.price)+'" data-pi="'+i+'" data-pk="price"></td>'+
+    '<td><button class="btn btn-danger btn-sm" data-pdel="'+i+'" title="删除这一项">✕</button></td>'+
+  '</tr>';
+}
+function refreshPresetDatalist(){
+  const dl=$('itemPresets');
+  if(dl)dl.innerHTML=presets.filter(p=>p.name).map(p=>'<option value="'+esc(p.name)+'"></option>').join('');
+}
+function renderPresets(){
+  const body=$('presetBody');
+  if(!body)return;
+  body.innerHTML=presets.map(presetRowHtml).join('');
+  refreshPresetDatalist();
+}
+function newItem(name){
+  const p=findPreset(name);
+  return {name:name,method:p?p.method:'projection',width:0,height:0,depth:0,qty:1,price:p?p.price:0};
+}
+function newRoom(name){
+  const base=['柜体（颗粒板）','柜门（颗粒板）'];
+  return {name:name,img:'',items:base.map(n=>newItem(n))};
+}
+const DEFAULT_ROOMS=['主卧'].map(newRoom);
+let rooms=[];
+
+function $(id){return document.getElementById(id);}
+function val(id){return $(id)?$(id).value:'';}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function num(v){const n=parseFloat(v);return isFinite(n)?n:0;}
+function fmt(n){return (+n).toFixed(2);}
+function fmtQty(n){return parseFloat((+n).toFixed(2)).toString();}
+function dimText(v){const n=num(v);return n?parseFloat(n.toFixed(4)).toString():'';}
+
+function baseQty(it){
+  const w=num(it.width),h=num(it.height);
+  switch(it.method){
+    case 'projection': return w*h;
+    case 'unfold':     return w*h;
+    case 'piece':      return w;
+    case 'meter':      return w;
+    default: return 0;
+  }
+}
+function amount(it){return baseQty(it)*num(it.price);}
+function roomSum(r){return r.items.reduce((s,it)=>s+amount(it),0);}
+
+function qtyCellHtml(it,r,i){
+  return '<td class="cell-qty">'+fmtQty(baseQty(it))+'</td>';
+}
+function itemRowHtml(it,r,i,n){
+  const opts=Object.keys(METHOD_LABELS).map(m=>'<option value="'+m+'"'+(it.method===m?' selected':'')+'>'+METHOD_LABELS[m]+'</option>').join('');
+  let head='';
+  if(i===0){
+    head+='<td rowspan="'+n+'" class="cell-no">'+String(r+1).padStart(2,'0')+'</td>';
+    head+='<td rowspan="'+n+'" class="cell-room"><input class="room-name" list="roomPresets" value="'+esc(rooms[r].name)+'" data-r="'+r+'" data-k="_roomName" aria-label="空间名称"></td>';
+    head+='<td rowspan="'+n+'" class="cell-img">'+(rooms[r].img?'<img class="room-img" src="'+rooms[r].img+'" alt="示例">':'')+
+      '<label class="img-up no-print">上传图片<input type="file" accept="image/*" data-img-r="'+r+'"></label></td>';
+  }
+  const tail=i===0
+    ? '<td rowspan="'+n+'" class="cell-sum" data-sum-r="'+r+'">¥'+fmt(roomSum(rooms[r]))+'</td>'
+    : '';
+  return '<tr data-r="'+r+'" data-i="'+i+'">'+head+
+    '<td><input list="itemPresets" value="'+esc(it.name)+'" data-r="'+r+'" data-i="'+i+'" data-k="name"></td>'+
+    '<td class="num"><input type="number" step="0.001" value="'+esc(dimText(it.width))+'" data-r="'+r+'" data-i="'+i+'" data-k="width" title="长/宽(m)"></td>'+
+    '<td class="num"><input type="number" step="0.001" value="'+esc(dimText(it.height))+'" data-r="'+r+'" data-i="'+i+'" data-k="height" title="高(m)"></td>'+
+    '<td class="num"><input type="number" step="0.001" value="'+esc(dimText(it.depth))+'" data-r="'+r+'" data-i="'+i+'" data-k="depth" title="深(m)"></td>'+
+    '<td><select data-r="'+r+'" data-i="'+i+'" data-k="method">'+opts+'</select></td>'+
+    qtyCellHtml(it,r,i)+
+    '<td class="num"><input type="number" step="0.01" value="'+esc(it.price)+'" data-r="'+r+'" data-i="'+i+'" data-k="price"></td>'+
+    '<td class="amount" data-amt-r="'+r+'" data-amt-i="'+i+'">¥'+fmt(amount(it))+'</td>'+
+    tail+
+    '<td class="no-print"><div class="row-tools">'+
+      '<button class="btn btn-ghost btn-sm" data-act="itemDup" data-r="'+r+'" data-i="'+i+'" title="复制这一行">⧉</button>'+
+      '<button class="btn btn-danger btn-sm" data-act="itemDel" data-r="'+r+'" data-i="'+i+'" title="删除这一行">✕</button>'+
+    '</div></td>'+
+  '</tr>';
+}
+function render(){
+  const body=$('quoteBody');
+  body.innerHTML='';
+  rooms.forEach((room,r)=>{
+    const n=Math.max(1,room.items.length);
+    if(!room.items.length)room.items.push(newItem('柜体（颗粒板）'));
+    room.items.forEach((it,i)=>{body.insertAdjacentHTML('beforeend',itemRowHtml(it,r,i,n));});
+    body.insertAdjacentHTML('beforeend',
+      '<tr class="no-print"><td colspan="13" class="room-add-td">'+
+        '<div class="room-add">'+
+          '<input class="add-item-name" list="itemPresets" data-r="'+r+'" placeholder="输入或选择小项，如 柜体 / 灯带 / 五金">'+
+          '<button class="btn btn-ghost btn-sm" data-act="itemAdd" data-r="'+r+'">+ 添加小项</button>'+
+          '<span style="margin-left:auto;display:flex;gap:6px;">'+
+            '<button class="btn btn-ghost btn-sm" data-act="roomDup" data-r="'+r+'">⧉ 复制空间</button>'+
+            '<button class="btn btn-danger btn-sm" data-act="roomDel" data-r="'+r+'">✕ 删除空间</button>'+
+          '</span>'+
+        '</div>'+
+      '</tr>'+
+      '<tr class="no-print"><td colspan="13" style="padding:2px 10px 8px;background:#fdfaf3;border:1px solid #ecdfcc;">'+
+        presets.filter(p=>p.name).map(p=>'<button type="button" class="chip" data-quickitem="'+esc(p.name)+'" data-r="'+r+'">+ '+esc(p.name)+'</button>').join('')+
+      '</tr>');
+  });
+  updateTotals();
+}
+function updateItemCell(r,i){
+  const it=rooms[r].items[i];
+  const body=$('quoteBody');
+  const rows=[...body.querySelectorAll('tr[data-r="'+r+'"][data-i="'+i+'"]')];
+  rows.forEach(tr=>{
+    const qc=tr.querySelector('.cell-qty');
+    if(qc)qc.textContent=fmtQty(baseQty(it));
+    const ac=tr.querySelector('.amount');
+    if(ac)ac.textContent='¥'+fmt(amount(it));
+  });
+  const sr=body.querySelector('[data-sum-r="'+r+'"]');
+  if(sr)sr.textContent='¥'+fmt(roomSum(rooms[r]));
+  updateTotals();
+}
+function recalcAll(){render();}
+function totals(){
+  const sum=rooms.reduce((s,r)=>s+roomSum(r),0);
+  const disc=num(val('f_discount'));
+  return {sum:sum,disc:disc,total:Math.max(0,sum-disc)};
+}
+function updateTotals(){
+  const t=totals();
+  $('sumAmount').textContent='¥'+fmt(t.sum);
+  $('grandTotal').textContent='¥'+fmt(t.total);
+  $('upperAmount').textContent=toChinese(t.total);
+}
+
+function toChinese(n){
+  if(!isFinite(n)||n<=0)return '零元整';
+  const D=['零','壹','贰','叁','肆','伍','陆','柒','捌','玖'],U=['','拾','佰','仟'],B=['','万','亿'];
+  let integer=Math.floor(n),decimal=Math.round((n-integer)*100),intStr='';
+  if(integer===0){intStr='零';}
+  else{
+    const groups=[];
+    while(integer>0){groups.unshift(integer%10000);integer=Math.floor(integer/10000);}
+    groups.forEach((g,gi)=>{
+      const bu=B[groups.length-1-gi];
+      let gs='',zero=false;
+      for(let p=3;p>=0;p--){
+        const d=Math.floor(g/Math.pow(10,p))%10;
+        if(d===0){if(gs!=='')zero=true;}
+        else{if(zero){gs+='零';zero=false;}gs+=D[d]+U[p];}
+      }
+      if(gs)intStr+=gs+bu;
+      else if(intStr&&bu)intStr+=bu;
+    });
+  }
+  let r=intStr+'元';
+  if(decimal===0){r+='整';}
+  else{
+    const jiao=Math.floor(decimal/10),fen=decimal%10;
+    if(jiao)r+=D[jiao]+'角';else if(fen)r+='零';
+    if(fen)r+=D[fen]+'分';else r+='整';
+  }
+  return r;
+}
+
+function parseLine(line){
+  const s=line.trim();
+  if(!s)return null;
+  const it={name:'',method:'projection',width:0,height:0,depth:0,qty:1,price:0};
+  let methodHit=false;
+  if(/展开/.test(s)){it.method='unfold';methodHit=true;}
+  else if(/延米|按米|米|m\b/i.test(s)){it.method='meter';methodHit=true;}
+  else if(/个|套|件|副|只|把|组|扇|樘|铰/.test(s)){it.method='piece';methodHit=true;}
+
+  const pm=s.match(/单价\s*[:：]?\s*(\d+(?:\.\d+)?)/);
+  if(pm)it.price=parseFloat(pm[1]);
+  const nm=s.match(/^([^\d\s]+)/);
+  if(nm)it.name=nm[1];
+  const presetForLine=findPreset(it.name);
+  if(!methodHit&&presetForLine)it.method=presetForLine.method;
+
+  const sm=s.match(/(\d+(?:\.\d+)?)\s*[×xX*＊]\s*(\d+(?:\.\d+)?)/);
+  if(sm){it.width=parseFloat(sm[1]);it.height=parseFloat(sm[2]);}
+
+  if(it.method==='piece'){
+    const q=s.match(/(\d+(?:\.\d+)?)\s*(?:个|套|件|副|只|把|组|扇|樘)/);
+    if(q)it.width=parseFloat(q[1]);
+    else{
+      const nums=s.match(/\d+(?:\.\d+)?/g);
+      if(nums&&nums.length){
+        const cand=nums.map(Number).filter(v=>v>3);
+        if(cand.length)it.width=cand[cand.length-1];
+      }
+    }
+  }else if(it.method==='meter'){
+    const q=s.match(/(\d+(?:\.\d+)?)\s*(?:米|延米|m\b)/i);
+    if(q)it.width=parseFloat(q[1]);
+  }
+
+  if(!pm){
+    const nums=s.match(/\d+(?:\.\d+)?/g);
+    if(nums&&nums.length)it.price=parseFloat(nums[nums.length-1]);
+    else if(presetForLine)it.price=presetForLine.price;
+  }
+  if((it.method==='projection'||it.method==='unfold')&&(!it.width||!it.height)){
+    const am=s.match(/(\d+(?:\.\d+)?)\s*(?:㎡|平方|平米|平)/);
+    if(am){it.width=parseFloat(am[1]);it.height=1;it.method='projection';}
+    else return null;
+  }
+  if(!it.name||!it.price)return null;
+  return it;
+}
+function parseText(){
+  const lines=$('quickInput').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){toast('请先在输入框里写点内容');return;}
+  const out=[],bad=[];
+  let cur=null;
+  lines.forEach(l=>{
+    if(l[0]==='#'||l[0]==='＃'){
+      const name=l.slice(1).trim();
+      if(name){cur={name:name,img:'',items:[]};out.push(cur);}
+      return;
+    }
+    const it=parseLine(l);
+    if(it){
+      if(!cur){cur={name:'未分组空间',img:'',items:[]};out.push(cur);}
+      cur.items.push(it);
+    }else bad.push(l);
+  });
+  out.forEach(r=>{if(!r.items.length){r.items.push(newItem('柜体'));}});
+  if(out.length){rooms=out;render();}
+  if(bad.length)toast('以下行没识别出来，请手动补上：\n'+bad.join('、'),4000);
+  else toast('已生成 '+out.length+' 个空间，请在下方核对修改。');
+}
+
+function collectInfo(){
+  return {title:val('f_title'),style:val('f_style'),material:val('f_material'),door:val('f_door'),
+    env:val('f_env'),tableName:val('f_tableName'),note:val('f_note')};
+}
+function applyInfo(info){
+  if(!info)return;
+  Object.keys(info).forEach(k=>{const el=$('f_'+k);if(el)el.value=info[k];});
+}
+
+// 统一的表格 HTML 片段（导出 Excel / 打印共用）
+function specText(info){
+  const parts=[];
+  if(info.style)parts.push('风格：'+info.style);
+  if(info.material)parts.push('柜体基材与工艺：'+info.material);
+  if(info.door)parts.push('门型：'+info.door);
+  if(info.env)parts.push('环保等级：'+info.env);
+  return parts.join('　');
+}
+const TH_COLS=['序号','产品名称','示例','产品','长/宽(m)','高(m)','深(m)','计价单位','数量','单价','金额','合计'];
+
+function exportExcel(){
+  const info=collectInfo(),t=totals();
+  const logoSrc=(document.querySelector('.quote-head .logo')||{}).src||'';
+  const C={ink:'#5b3a24',gold:'#b0733a',goldSoft:'#f7ecdc',amount:'#b23a2e',muted:'#8a7a68',zebra:'#fdf8ef',line:'#e8dcc9'};
+  const R=[];
+  R.push('<tr><td colspan="12" style="border:none;border-top:4px solid '+C.gold+';padding:6px 2px 2px;">'+
+    (logoSrc?'<img src="'+logoSrc+'" width="200" alt="DICOMO 全案定制" style="display:block;max-width:100%;">':'')+
+    '</td></tr>');
+  R.push('<tr><td colspan="12" style="border:none;border-bottom:2px solid '+C.gold+';padding:2px 2px 10px;font-size:28px;font-weight:800;letter-spacing:2px;color:'+C.ink+';text-align:center;">'+esc(info.title)+'</td></tr>');
+  const sp=specText(info);
+  if(sp)R.push('<tr><td colspan="12" style="border:1px solid '+C.line+';padding:6px 10px;font-size:12px;color:'+C.ink+';text-align:center;">'+esc(sp)+'</td></tr>');
+  if(info.tableName)R.push('<tr><td colspan="12" style="border:1px solid '+C.line+';padding:6px 10px;font-size:15px;font-weight:bold;color:'+C.ink+';text-align:center;">'+esc(info.tableName)+'</td></tr>');
+  const th='background:#f5e9d7;color:#6b4a30;font-weight:bold;font-size:12px;padding:8px 6px;text-align:center;border:1px solid #d9b98a';
+  R.push('<tr>'+TH_COLS.map(h=>'<th style="'+th+'">'+h+'</th>').join('')+'</tr>');
+  rooms.forEach((room,ri)=>{
+    const n=room.items.length;
+    room.items.forEach((it,i)=>{
+      const td='background:'+((i%2)?C.zebra:'#fff')+';padding:6px 6px;border:1px solid '+C.line+';font-size:12px;';
+      let cells='';
+      if(i===0){
+        cells+='<td rowspan="'+n+'" style="'+td+'font-weight:bold;">'+String(ri+1).padStart(2,'0')+'</td>';
+        cells+='<td rowspan="'+n+'" style="'+td+'font-weight:bold;">'+esc(room.name)+'</td>';
+        cells+='<td rowspan="'+n+'" style="'+td+'">'+(room.img?'<img src="'+room.img+'" width="72" style="max-width:100%;">':'')+'</td>';
+      }
+      cells+=
+        '<td style="'+td+'font-weight:600;">'+esc(it.name)+'</td>'+
+        '<td style="'+td+'text-align:right;">'+esc(dimText(it.width))+'</td>'+
+        '<td style="'+td+'text-align:right;">'+esc(dimText(it.height))+'</td>'+
+        '<td style="'+td+'text-align:right;">'+esc(dimText(it.depth))+'</td>'+
+        '<td style="'+td+'text-align:center;">'+METHOD_LABELS[it.method]+'</td>'+
+        '<td style="'+td+'text-align:right;color:#a8622e;font-weight:bold;">'+fmtQty(baseQty(it))+'</td>'+
+        '<td style="'+td+'text-align:right;">'+esc(it.price)+'</td>'+
+        '<td style="'+td+'text-align:right;color:'+C.amount+';font-weight:bold;">'+fmt(amount(it))+'</td>';
+      if(i===0)cells+='<td rowspan="'+n+'" style="'+td+'text-align:right;color:'+C.amount+';font-weight:bold;font-size:14px;">¥'+fmt(roomSum(room))+'</td>';
+      R.push('<tr>'+cells+'</tr>');
+    });
+  });
+  const sumTd='padding:9px 10px;border:1px solid '+C.line+';text-align:right;font-size:13px;';
+  R.push('<tr><td colspan="11" style="'+sumTd+'color:'+C.muted+';">商品金额</td><td style="'+sumTd+'">¥'+fmt(t.sum)+'</td></tr>');
+  R.push('<tr><td colspan="11" style="'+sumTd+'color:'+C.muted+';">优惠减免</td><td style="'+sumTd+';color:#2e8b57;">-¥'+fmt(t.disc)+'</td></tr>');
+  R.push('<tr><td colspan="11" style="background:'+C.goldSoft+';padding:11px 10px;border:1px solid '+C.gold+';text-align:right;font-weight:bold;font-size:14px;color:'+C.ink+';">合计应付</td><td style="background:'+C.goldSoft+';padding:11px 10px;border:1px solid '+C.gold+';text-align:right;font-weight:800;font-size:16px;color:'+C.amount+';">¥'+fmt(t.total)+'</td></tr>');
+  R.push('<tr><td colspan="12" style="border:none;border-top:1px solid '+C.line+';padding:10px 2px 2px;font-size:12px;color:'+C.muted+';text-align:right;">大写金额：<span style="color:'+C.ink+';font-weight:bold;">'+toChinese(t.total)+'</span></td></tr>');
+  if(info.note)R.push('<tr><td colspan="12" style="border:none;padding:4px 2px 2px;font-size:12px;color:'+C.muted+';">备注：'+esc(info.note)+'</td></tr>');
+  R.push('<tr><td colspan="12" style="border:none;border-top:1px solid '+C.line+';padding:12px 2px 2px;font-size:11px;color:#9aa3b0;text-align:center;letter-spacing:1px;">DICOMO 全案定制 &nbsp;|&nbsp; 本清单报价仅供参考，实际报价以下单明细为准</td></tr>');
+
+  const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"></head><body><table style="border-collapse:collapse;width:100%;font-family:宋体,SimSun,serif;">'+R.join('')+'</table></body></html>';
+  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(info.title||'报价清单')+'.xls';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+// 导出图片：canvas 绘制长图，手机/电脑显示一致
+function exportImage(){
+  const info=collectInfo(),t=totals();
+  const C={ink:'#5b3a24',gold:'#b0733a',goldSoft:'#f7ecdc',amount:'#b23a2e',muted:'#8a7a68',zebra:'#fdf8ef',line:'#e8dcc9',th:'#f5e9d7',thInk:'#6b4a30'};
+  const W=1240,PAD=28,CW=W-PAD*2;
+  const weights=[0.04,0.075,0.075,0.13,0.075,0.065,0.06,0.07,0.065,0.065,0.08,0.07];
+  const cols=TH_COLS.map((name,i)=>[name,weights[i]]);
+  const colX=[];let acc=0;
+  weights.forEach(w=>{colX.push(PAD+acc*CW);acc+=w;});
+
+  function textLines(s,ctx,maxW){
+    const out=[];let line='';
+    for(const ch of String(s==null?'':s)){
+      if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch;}
+      else line+=ch;
+    }
+    out.push(line);return out;
+  }
+  function arrow(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+
+  function render(logoImg,roomImgs){
+    const measure=document.createElement('canvas').getContext('2d');
+    measure.font='13px "宋体",SimSun,serif';
+    const rowHeights=[];
+    rooms.forEach(r=>r.items.forEach(it=>{
+      const nl=textLines(it.name,measure,cols[3][1]*CW-14);
+      rowHeights.push(Math.max(34,17*nl.length+12));
+    }));
+    let H=PAD+4;
+    H+=Math.max(96,logoImg?logoImg.height*0.42+24:96);
+    const sp=specText(info);if(sp)H+=30;
+    if(info.tableName)H+=34;
+    H+=42; // 表头
+    let rh=0;
+    rooms.forEach(r=>{r.items.forEach(()=>{H+=rowHeights[rh++];});H+=0;});
+    H+=42+42+56+34;
+    if(info.note)H+=30;
+    H+=40+PAD;
+
+    const dpr=2;
+    const cv=document.createElement('canvas');
+    cv.width=W*dpr;cv.height=Math.ceil(H)*dpr;
+    const ctx=cv.getContext('2d');
+    ctx.scale(dpr,dpr);
+    ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,W,H);
+    ctx.textBaseline='middle';
+
+    let y=PAD;
+    ctx.fillStyle=C.gold;ctx.fillRect(PAD,y,CW,4);y+=4+18;
+    const headTop=y;
+    if(logoImg){
+      const lh=Math.min(80,logoImg.height*0.42);
+      const lw=logoImg.width*(lh/logoImg.height);
+      ctx.drawImage(logoImg,PAD,headTop,lw,lh);
+    }else{
+      ctx.fillStyle=C.ink;ctx.font='bold 22px "宋体",SimSun,serif';ctx.textAlign='left';
+      ctx.fillText('DICOMO 全案定制',PAD,headTop+24);
+    }
+    ctx.textAlign='center';
+    ctx.fillStyle=C.gold;ctx.font='bold 12px "宋体",SimSun,serif';
+    ctx.fillText('QUOTATION LIST  ·  DICOMO 全案定制报价清单',W/2,headTop+14);
+    ctx.fillStyle=C.ink;ctx.font='bold 32px "宋体",SimSun,serif';
+    ctx.fillText(info.title||'报价清单',W/2,headTop+54);
+    y=headTop+96;
+    arrow(ctx,PAD,y,W-PAD,y);ctx.strokeStyle=C.gold;ctx.lineWidth=2;y+=12;
+    if(sp){
+      ctx.fillStyle=C.ink;ctx.font='13px "宋体",SimSun,serif';ctx.textAlign='center';
+      ctx.fillText(sp,W/2,y+12);y+=30;
+    }
+    if(info.tableName){
+      ctx.fillStyle=C.ink;ctx.font='bold 15px "宋体",SimSun,serif';ctx.textAlign='center';
+      ctx.fillText(info.tableName,W/2,y+14);y+=34;
+    }
+
+    // 表头
+    const hh=42;
+    ctx.fillStyle=C.th;ctx.fillRect(PAD,y,CW,hh);
+    ctx.strokeStyle='#d9b98a';ctx.lineWidth=1;ctx.strokeRect(PAD,y,CW,hh);
+    cols.forEach((c,i)=>{
+      const cw=c[1]*CW,x=colX[i];
+      ctx.fillStyle=C.thInk;ctx.font='bold 12px "宋体",SimSun,serif';ctx.textAlign='center';
+      ctx.fillText(c[0],x+cw/2,y+hh/2);
+      ctx.strokeStyle='#d9b98a';ctx.strokeRect(x,y,cw,hh);
+    });
+    y+=hh;
+
+    rh=0;
+    rooms.forEach((r,ri)=>{
+      const n=r.items.length, startY=y;
+      let roomH=0;
+      r.items.forEach(it=>{roomH+=rowHeights[rh++];});
+      // 明细行
+      r.items.forEach((it,i)=>{
+        const rowH=rowHeights[rh-r.items.length+i];
+        const cells=[String(ri+1).padStart(2,'0'),r.name,'',it.name,dimText(it.width),dimText(it.height),dimText(it.depth),METHOD_LABELS[it.method],fmtQty(baseQty(it)),String(it.price),fmt(amount(it)),'¥'+fmt(roomSum(r))];
+        ctx.fillStyle=i%2?C.zebra:'#ffffff';ctx.fillRect(PAD,y,CW,rowH);
+        ctx.strokeStyle=C.line;ctx.lineWidth=1;
+        for(let ci=3;ci<12;ci++){ctx.strokeRect(colX[ci],y,cols[ci][1]*CW,rowH);}
+        const nl=textLines(it.name,measure,cols[3][1]*CW-14);
+        for(let ci=3;ci<11;ci++){
+          const cw=cols[ci][1]*CW,x=colX[ci];
+          ctx.textAlign=(ci===4||ci===5||ci===6||ci===8||ci===9||ci===10)?'right':'center';
+          const tx=ctx.textAlign==='right'?x+cw-6:x+cw/2;
+          if(ci===3){
+            ctx.fillStyle=C.ink;ctx.font='bold 13px "宋体",SimSun,serif';ctx.textAlign='left';
+            nl.forEach((ln,li)=>ctx.fillText(ln,x+7,y+rowH/2-(nl.length-1)*8.5+li*17));
+          }else if(ci===8){
+            ctx.fillStyle='#a8622e';ctx.font='bold 13px "宋体",SimSun,serif';ctx.fillText(cells[ci],tx,y+rowH/2);
+          }else if(ci===10){
+            ctx.fillStyle=C.amount;ctx.font='bold 13px "宋体",SimSun,serif';ctx.fillText(cells[ci],tx,y+rowH/2);
+          }else{
+            ctx.fillStyle=C.ink;ctx.font='13px "宋体",SimSun,serif';ctx.fillText(cells[ci],tx,y+rowH/2);
+          }
+        }
+        y+=rowH;
+      });
+      // 合并列：序号 / 产品名称 / 示例 / 合计
+      const merged=[[0,String(ri+1).padStart(2,'0'),C.ink,13],[1,r.name,C.ink,13]];
+      merged.forEach(([ci,txt,color,fs])=>{
+        const cw=cols[ci][1]*CW,x=colX[ci];
+        ctx.fillStyle='#fdf8ef';ctx.fillRect(x,startY,cw,roomH);
+        ctx.strokeStyle=C.line;ctx.strokeRect(x,startY,cw,roomH);
+        ctx.fillStyle=color;ctx.font='bold '+fs+'px "宋体",SimSun,serif';ctx.textAlign='center';
+        const ml=textLines(txt,measure,cw-8);
+        ml.forEach((ln,li)=>ctx.fillText(ln,x+cw/2,startY+roomH/2-(ml.length-1)*8.5+li*17));
+      });
+      // 示例图
+      const ex=colX[2],ew=cols[2][1]*CW;
+      ctx.fillStyle='#fdf8ef';ctx.fillRect(ex,startY,ew,roomH);
+      ctx.strokeStyle=C.line;ctx.strokeRect(ex,startY,ew,roomH);
+      const rim=roomImgs[ri];
+      if(rim){
+        const iw=Math.min(ew-12,60),ih=Math.min(roomH-12,iw*rim.height/rim.width);
+        ctx.drawImage(rim,ex+(ew-iw)/2,startY+(roomH-ih)/2,iw,ih);
+      }
+      // 合计
+      const sx=colX[11],sw=cols[11][1]*CW;
+      ctx.fillStyle=C.goldSoft;ctx.fillRect(sx,startY,sw,roomH);
+      ctx.strokeStyle=C.line;ctx.strokeRect(sx,startY,sw,roomH);
+      ctx.fillStyle=C.amount;ctx.font='bold 13px "宋体",SimSun,serif';ctx.textAlign='center';
+      const sl=textLines('¥'+fmt(roomSum(r)),measure,sw-6);
+      sl.forEach((ln,li)=>ctx.fillText(ln,sx+sw/2,startY+roomH/2-(sl.length-1)*8.5+li*17));
+    });
+
+    // 合计区
+    function totalRow(h,bg,label,value,vColor,labelBold){
+      ctx.fillStyle=bg;ctx.fillRect(PAD,y,CW,h);
+      ctx.strokeStyle=bg===C.goldSoft?C.gold:C.line;ctx.lineWidth=1;ctx.strokeRect(PAD,y,CW,h);
+      ctx.fillStyle=C.muted;ctx.font=(labelBold?'bold 14px':'14px')+' "宋体",SimSun,serif';ctx.textAlign='right';
+      ctx.fillText(label,W-PAD-cols[10][1]*CW-16,y+h/2);
+      ctx.fillStyle=vColor||C.ink;ctx.font='bold 15px "宋体",SimSun,serif';ctx.textAlign='right';
+      ctx.fillText(value,W-PAD-12,y+h/2);
+      y+=h;
+    }
+    totalRow(42,'#ffffff','商品金额','¥'+fmt(t.sum));
+    totalRow(42,'#ffffff','优惠减免','-¥'+fmt(t.disc),'#2e8b57');
+    totalRow(56,C.goldSoft,'合计应付','¥'+fmt(t.total),C.amount,true);
+    ctx.fillStyle=C.muted;ctx.font='13px "宋体",SimSun,serif';ctx.textAlign='right';
+    ctx.fillText('大写金额：',W-PAD-ctx.measureText(toChinese(t.total)).width-90,y+17);
+    ctx.fillStyle=C.ink;ctx.font='bold 14px "宋体",SimSun,serif';ctx.fillText(toChinese(t.total),W-PAD,y+17);
+    y+=34;
+    if(info.note){
+      ctx.fillStyle=C.muted;ctx.font='13px "宋体",SimSun,serif';ctx.textAlign='left';
+      ctx.fillText('备注：'+info.note,PAD+4,y+15);y+=30;
+    }
+    arrow(ctx,PAD,y+6,W-PAD,y+6);ctx.strokeStyle=C.line;ctx.lineWidth=1;
+    ctx.fillStyle='#9aa3b0';ctx.font='12px "宋体",SimSun,serif';ctx.textAlign='center';
+    ctx.fillText('DICOMO 全案定制  |  本清单报价仅供参考，实际报价以下单明细为准',W/2,y+28);
+
+    try{
+      cv.toBlob(function(blob){
+        if(!blob){toast('图片生成失败，请改用“打印 / 存为 PDF”');return;}
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download=(info.title||'报价清单')+'.png';
+        document.body.appendChild(a);a.click();document.body.removeChild(a);
+        setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        toast('已生成报价图片，可直接发给客户');
+      },'image/png');
+    }catch(e){toast('图片生成失败：'+e.message);}
+  }
+
+  const logoSrc=(document.querySelector('.quote-head .logo')||{}).src||'';
+  const roomImgs=new Array(rooms.length).fill(null);
+  let pending=rooms.reduce((s,r)=>s+(r.img?1:0),0)+(logoSrc?1:0);
+  const done=()=>{if(pending<=0)render(logoObj,roomImgs);};
+  let logoObj=null;
+  if(logoSrc){const li=new Image();li.onload=()=>{logoObj=li;pending--;done();};li.onerror=()=>{pending--;done();};li.src=logoSrc;}
+  rooms.forEach((r,ri)=>{
+    if(r.img){const im=new Image();im.onload=()=>{roomImgs[ri]=im;pending--;done();};im.onerror=()=>{pending--;done();};im.src=r.img;}
+  });
+  done();
+}
+
+function save(){
+  localStorage.setItem('cabinet_quote_data',JSON.stringify({rooms:rooms,info:collectInfo(),discount:val('f_discount')}));
+  toast('报价单已保存在本机浏览器');
+}
+function load(){
+  const raw=localStorage.getItem('cabinet_quote_data');
+  if(!raw){toast('还没有保存过报价单');return;}
+  try{
+    const d=JSON.parse(raw);
+    rooms=Array.isArray(d.rooms)?d.rooms:[];
+    migrateDoorMethods(rooms,'cabinet_quote_data_units_v2');
+    migrateMeterUnits(rooms,'cabinet_quote_data_meter_units_v1');
+    rooms.forEach(r=>{if(!r.img)r.img='';});
+    applyInfo(d.info);
+    $('f_discount').value=d.discount||0;
+    render();
+    toast('已读取上次保存的报价单');
+  }catch(e){toast('读取失败：'+e.message);}
+}
+function saveTemplate(){
+  localStorage.setItem('cabinet_quote_template',JSON.stringify(rooms));
+  toast('已把当前 '+rooms.length+' 个空间保存为默认模板，下次打开会自动使用');
+}
+function restoreDefaults(){
+  rooms=DEFAULT_ROOMS.map(r=>({name:r.name,img:'',items:r.items.map(x=>Object.assign({},x))}));
+  render();
+  toast('已恢复默认的四个空间');
+}
+function reset(){
+  askConfirm('确定清空全部内容？此操作不可撤销。',()=>{
+    rooms=[];$('quickInput').value='';
+    $('f_note').value='';$('f_style').value='';$('f_material').value='颗粒板';$('f_door').value='平板';$('f_env').value='ENF';
+    $('f_discount').value=0;
+    render();
+    toast('已清空全部内容');
+  });
+}
+// ——价格预设区事件——
+(function(){
+  const body=$('presetBody');
+  const handle=e=>{
+    const el=e.target,pi=el.getAttribute('data-pi'),pk=el.getAttribute('data-pk');
+    if(pi===null||!pk)return;
+    presets[+pi][pk]=(pk==='price')?num(el.value):el.value;
+    if(pk==='name'||pk==='method'){refreshPresetDatalist();render();}
+  };
+  body.addEventListener('input',handle);
+  body.addEventListener('change',handle);
+  body.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-pdel]');
+    if(!b)return;
+    presets.splice(+b.getAttribute('data-pdel'),1);
+    renderPresets();render();
+  });
+})();
+$('addPresetBtn').onclick=()=>{
+  presets.push({name:'',method:'projection',price:0});
+  renderPresets();render();
+  const ins=$('presetBody').querySelector('tr:last-child input');
+  if(ins)ins.focus();
+};
+$('savePresetBtn').onclick=savePresetStorage;
+$('resetPresetBtn').onclick=()=>askConfirm('恢复成默认的预设价格？当前自定义预设会丢失。',()=>{
+  presets=DEFAULT_PRESETS.map(p=>Object.assign({},p));
+  renderPresets();render();savePresetStorage();
+});
+
+function init(){
+  loadPresets();
+  renderPresets();
+  let tpl=null;
+  try{tpl=JSON.parse(localStorage.getItem('cabinet_quote_template')||'null');}catch(e){}
+  rooms=(tpl&&tpl.length)?tpl:DEFAULT_ROOMS.map(r=>({name:r.name,img:r.img||'',items:r.items.map(x=>Object.assign({},x))}));
+  migrateDoorMethods(rooms,'cabinet_quote_template_units_v2');
+  migrateMeterUnits(rooms,'cabinet_quote_template_meter_units_v1');
+  rooms.forEach(r=>{if(!r.img)r.img='';});
+  render();
+}
+
+let toastTimer=null;
+function toast(msg,ms){
+  const t=$('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),ms||2600);
+}
+let confirmCb=null;
+function askConfirm(msg,cb){
+  $('confirmMsg').textContent=msg;
+  confirmCb=cb;
+  $('confirmMask').classList.add('show');
+}
+$('confirmCancel').onclick=()=>{$('confirmMask').classList.remove('show');confirmCb=null;};
+$('confirmOk').onclick=()=>{
+  $('confirmMask').classList.remove('show');
+  const cb=confirmCb;confirmCb=null;
+  if(cb)cb();
+};
+
+const wrap=$('quoteBody');
+wrap.addEventListener('input',e=>{
+  const el=e.target,d=el.dataset;
+  if(!d||d.k===undefined)return;
+  if(d.k==='_roomName'){rooms[+d.r].name=el.value;return;}
+  if(d.i!==undefined){
+    const it=rooms[+d.r].items[+d.i];
+    if(d.k==='width'||d.k==='height'||d.k==='depth')it[d.k]=num(el.value);
+    else it[d.k]=el.value;
+    if(d.k==='name'){
+      const p=findPreset(el.value.trim());
+      if(p){
+        it.method=p.method; it.price=p.price;
+        const tr=el.closest('tr');
+        if(tr){
+          const sel=tr.querySelector('select[data-k="method"]');if(sel)sel.value=p.method;
+          const pin=tr.querySelector('input[data-k="price"]');if(pin)pin.value=p.price;
+        }
+        toast('已套用预设：'+p.name+'　¥'+p.price);
+        render();
+        return;
+      }
+    }
+    updateItemCell(+d.r,+d.i);
+  }
+});
+wrap.addEventListener('change',e=>{
+  const el=e.target,d=el.dataset;
+  if(d&&d.k==='method'){rooms[+d.r].items[+d.i].method=el.value;render();}
+  if(d&&d.imgR!==undefined){
+    const r=+d.imgR,file=el.files&&el.files[0];
+    if(!file)return;
+    if(!file.type||file.type.indexOf('image/')!==0){toast('请选择图片文件');return;}
+    if(file.size>3*1024*1024){toast('图片请小于 3MB');return;}
+    const fr=new FileReader();
+    fr.onload=()=>{rooms[r].img=fr.result;render();toast('示例图已上传');};
+    fr.readAsDataURL(file);
+  }
+});
+wrap.addEventListener('click',e=>{
+  const quick=e.target.closest('button[data-quickitem]');
+  if(quick){
+    const r=+quick.dataset.r,name=quick.dataset.quickitem;
+    rooms[r].items.push(newItem(name));
+    render();toast('已在'+rooms[r].name+'添加:'+name);return;
+  }
+  const btn=e.target.closest('button[data-act]');
+  if(!btn)return;
+  const r=+btn.dataset.r,i=btn.dataset.i!==undefined?+btn.dataset.i:null;
+  const act=btn.dataset.act;
+  if(act==='roomDel'){
+    askConfirm('确定删除“'+rooms[r].name+'”空间及其所有小项？',()=>{rooms.splice(r,1);render();toast('已删除空间');});
+    return;
+  }
+  if(act==='roomDup'){const c=JSON.parse(JSON.stringify(rooms[r]));c.name=c.name+'（副本）';rooms.splice(r+1,0,c);render();return;}
+  if(act==='itemDel'){rooms[r].items.splice(i,1);render();return;}
+  if(act==='itemDup'){rooms[r].items.splice(i+1,0,Object.assign({},rooms[r].items[i]));render();return;}
+  if(act==='itemAdd'){
+    const inp=btn.parentNode.querySelector('.add-item-name');
+    const name=(inp.value||'').trim();
+    if(!name){toast('请先输入或选择小项名称,或点下面的快捷按钮');inp.focus();return;}
+    rooms[r].items.push(newItem(name));
+    inp.value='';render();toast('已添加小项:'+name);return;
+  }
+});
+$('f_discount').addEventListener('input',updateTotals);
+function addRoomByName(name){
+  name=(name||'').trim();
+  if(!name){toast('请先输入或选择空间名');$('newRoomName').focus();return;}
+  rooms.push(newRoom(name));
+  $('newRoomName').value='';
+  render();
+  toast('已添加空间:'+name);
+}
+$('addRoomBtn').onclick=()=>addRoomByName(val('newRoomName'));
+$('roomChips').addEventListener('click',e=>{
+  const chip=e.target.closest('.chip');
+  if(chip)addRoomByName(chip.dataset.room);
+});
+$('resetTplBtn').onclick=restoreDefaults;
+$('roomChips').innerHTML=['主卧','主卧1','次卧','儿童房','书房','客厅','餐厅','餐边柜','厨房','橱柜','玄关','阳台','卫生间','浴室空间','鞋柜']
+  .map(n=>'<button type="button" class="chip" data-room="'+n+'">+ '+n+'</button>').join('');
+
+$('parseBtn').onclick=parseText;
+$('clearInputBtn').onclick=()=>{$('quickInput').value='';};
+$('exportBtn').onclick=exportExcel;
+$('exportImageBtn').onclick=exportImage;
+$('printBtn').onclick=()=>window.print();
+$('saveBtn').onclick=save;
+$('loadBtn').onclick=load;
+$('saveTplBtn').onclick=saveTemplate;
+$('resetBtn').onclick=reset;
+
+
+// ================= 预设价格 → 报价表格 自动同步 =================
+(function(){
+  // 把某个预设的价格/计价方式同步到 rooms 里所有同名小项
+  function syncPresetToRooms(p){
+    if(!p||!p.name)return 0;
+    let n=0;
+    rooms.forEach(r=>r.items.forEach(it=>{
+      if(String(it.name||'').trim()===p.name){
+        it.price=num(p.price);
+        it.method=p.method||it.method;
+        n++;
+      }
+    }));
+    return n;
+  }
+  function flashSync(msg){
+    const tip=$('syncTip');
+    if(!tip)return;
+    tip.textContent=msg;tip.classList.add('show');
+    clearTimeout(flashSync._t);
+    flashSync._t=setTimeout(()=>tip.classList.remove('show'),2600);
+  }
+  // 预设区任意 input/change：价格或计价方式改动后实时同步
+  const body=$('presetBody');
+  if(body){
+    body.addEventListener('input',e=>{
+      const pk=e.target.getAttribute('data-pk'),pi=e.target.getAttribute('data-pi');
+      if(pi===null||!pk)return;
+      // 改价格/计价方式/名称都同步；新增预设项输入名称时，自动套到下方同名类目
+      if(pk==='price'||pk==='method'||pk==='name'){
+        const p=presets[+pi];
+        const n=syncPresetToRooms(p);
+        if(n){render();flashSync('已同步 '+n+' 处“'+p.name+'”到报价表');}
+      }
+    });
+    body.addEventListener('change',e=>{
+      const pk=e.target.getAttribute('data-pk'),pi=e.target.getAttribute('data-pi');
+      if(pi===null||pk!=='method')return;
+      const n=syncPresetToRooms(presets[+pi]);
+      if(n){render();flashSync('已同步 '+n+' 处“'+presets[+pi].name+'”到报价表');}
+    });
+  }
+  // 保存预设时：全量同步一次
+  const saveBtn=$('savePresetBtn');
+  if(saveBtn){
+    const old=saveBtn.onclick;
+    saveBtn.onclick=function(){
+      let total=0;
+      presets.forEach(p=>{total+=syncPresetToRooms(p);});
+      if(old)old();
+      if(total){render();flashSync('已同步 '+total+' 处小项价格到报价表');}
+    };
+  }
+  // 供识别流程调用：用当前预设价覆盖识别出的小项价格
+  window.__applyPresetsToRooms=function(targetRooms){
+    let total=0;
+    targetRooms.forEach(r=>r.items.forEach(it=>{
+      const p=findPreset(String(it.name||'').trim());
+      if(p){it.price=num(p.price);it.method=p.method||it.method;total++;}
+    }));
+    return total;
+  };
+
+  // 业务联动：手动添加某小项时，自动补充关联小项
+  // 抽屉→导轨；灯带→电源适配器+开关。链式补充：若补充项本身有联动也会继续处理。
+  // 名称必须与「小项价格预设」一致，否则联动补出的项取不到预设价
+  const LINKAGE_MAP={
+    '抽屉':[{name:'普通标配导轨',tip:'有抽屉必有导轨'}],
+    '灯带':[{name:'电源适配器',tip:'有灯带需配电源适配器'},{name:'触摸开关',tip:'有灯带需配触摸开关'}]
+  };
+  let pendingAdd=null;
+  // 捕获阶段：在输入框被原 handler 清空前读取名称，记录“哪个房间加了哪个小项”
+  document.addEventListener('click',function(e){
+    pendingAdd=null;
+    const quick=e.target.closest('button[data-quickitem]');
+    const addBtn=e.target.closest('button[data-act="itemAdd"]');
+    let name='',r=null;
+    if(quick){r=+quick.dataset.r;name=quick.dataset.quickitem;}
+    else if(addBtn){r=+addBtn.dataset.r;const inp=addBtn.parentNode.querySelector('.add-item-name');name=(inp&&inp.value||'').trim();}
+    if(LINKAGE_MAP[name]&&r!==null&&!isNaN(r))pendingAdd={r:r,name:name};
+  },true);
+  // 冒泡阶段：原 handler 已添加小项，此时补关联项
+  document.addEventListener('click',function(){
+    if(!pendingAdd)return;
+    const {r,name}=pendingAdd;pendingAdd=null;
+    setTimeout(function(){
+      if(!rooms[r])return;
+      let added=[];
+      (LINKAGE_MAP[name]||[]).forEach(function(rule){
+        const exists=rooms[r].items.some(function(it){return String(it.name||'').trim()===rule.name;});
+        if(!exists){rooms[r].items.push(newItem(rule.name));added.push(rule.name);}
+      });
+      if(added.length){render();toast('已按联动规则补充：'+added.join('、')+'（'+LINKAGE_MAP[name].map(x=>x.tip).join('；')+'），请核对数量',3800);}
+    },0);
+  },false);
+})();
+
+// ================= 智能识别录入 =================
+(function(){
+  const aiFiles=$('aiFiles'), aiDrop=$('aiDrop'), aiList=$('aiFileList');
+  let picked=[];
+  function renderPicked(){
+    aiList.innerHTML='';
+    picked.forEach((p,i)=>{
+      const d=document.createElement('div');d.className='ai-f';
+      const isImg=/\.(png|jpe?g|bmp|webp|tiff?)$/i.test(p.file.name);
+      const ftag=/\.dxf$/i.test(p.file.name)?'CAD':(/\.(xlsx?|csv)$/i.test(p.file.name)?'酷家乐清单':(/\.pdf$/i.test(p.file.name)?'PDF':'文件'));
+      d.innerHTML=(isImg?'<img src="'+p.url+'" alt="">':'<div style="height:70px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;background:#f5ecdd;text-align:center;padding:4px">'+ftag+'</div>')
+        +'<div class="fn">'+esc(p.file.name)+'</div><button class="rm" data-i="'+i+'">×</button>';
+      aiList.appendChild(d);
+    });
+    aiList.querySelectorAll('.rm').forEach(b=>b.addEventListener('click',e=>{
+      e.preventDefault();const i=+b.dataset.i;if(picked[i]&&picked[i].url)URL.revokeObjectURL(picked[i].url);
+      picked.splice(i,1);renderPicked();
+    }));
+  }
+  function addFiles(fl){
+    for(const f of Array.from(fl||[])){
+      if(picked.length>=40)break;
+      if(picked.some(p=>p.file.name===f.name&&p.file.size===f.size))continue;
+      const isImg=/\.(png|jpe?g|bmp|webp|tiff?)$/i.test(f.name);
+      picked.push({file:f,url:isImg?URL.createObjectURL(f):''});
+    }
+    renderPicked();
+  }
+  aiFiles.addEventListener('change',()=>{addFiles(aiFiles.files);aiFiles.value='';});
+  ['dragenter','dragover'].forEach(ev=>aiDrop.addEventListener(ev,e=>{e.preventDefault();aiDrop.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>aiDrop.addEventListener(ev,e=>{e.preventDefault();aiDrop.classList.remove('drag');}));
+  aiDrop.addEventListener('click',e=>{if(e.target!==aiFiles)aiFiles.click();});
+  aiDrop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+  $('aiClearBtn').onclick=()=>{picked.forEach(p=>{if(p.url)URL.revokeObjectURL(p.url);});picked=[];renderPicked();$('aiUrls').value='';$('aiKjlUrls').value='';$('aiDesc').value='';if($('aiUnit'))$('aiUnit').value='mm';$('aiDiag').classList.remove('show');};
+
+  function fileToDataURL(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file);});}
+
+  $('aiBtn').onclick=async()=>{
+    const urls=$('aiUrls').value.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean);
+    const kjlUrls=$('aiKjlUrls').value.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean);
+    if(!picked.length&&!urls.length&&!kjlUrls.length){toast('请上传图片/CAD/酷家乐清单，或粘贴效果图 / 酷家乐链接');return;}
+    const btn=$('aiBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>识别中…';
+    // 本地图片 dataURL，用于回填示例图
+    const imgMap={};
+    for(const p of picked){if(p.url)imgMap[p.file.name]=await fileToDataURL(p.file);}
+
+    const fd=new FormData();
+    picked.forEach(p=>fd.append('files',p.file));
+    urls.forEach((u,i)=>fd.append('url_'+i,u));
+    if(kjlUrls.length)fd.append('kujiale_urls',JSON.stringify(kjlUrls));
+    fd.append('unit',$('aiUnit')?$('aiUnit').value:'mm');
+    fd.append('space_desc',$('aiDesc')?$('aiDesc').value:'');
+    try{fd.append('prices',JSON.stringify(presets));}catch(_e){}
+    try{
+      const res=await fetch('/api/quote/analyze',{method:'POST',body:fd});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'识别失败');
+      if(!data.rooms||!data.rooms.length){
+        renderDiagnostics(data.diagnostics||[]);  // 即使失败也显示诊断，让用户看到失败原因
+        toast('没识别到有效内容，请查看下方「识别诊断」的原因，或在表格里手动录入',4000);
+        btn.disabled=false;btn.textContent='🤖 识别并生成报价单';return;
+      }
+
+      // 把识别的 rooms 直接设为报价器数据（保留图片、精确数值）
+      const newRooms=data.rooms.map(r=>{
+        const meta=r._meta||{};
+        return {name:r.name,img:imgMap[meta.filename]||'',items:r.items.map(it=>({...it}))};
+      });
+      // 用当前小项价格预设覆盖识别出的默认价（预设优先）
+      const syncN=(window.__applyPresetsToRooms?window.__applyPresetsToRooms(newRooms):0);
+      rooms=newRooms;
+      render();
+      // 同步“文字快速录入”框，方便用户查看/复制文本版
+      const text=newRooms.map(r=>'#'+r.name+'\n'+r.items.map(it=>{
+        let u='';if(it.method==='meter')u=' '+fmtQty(it.width)+'米';else if(it.method==='piece')u=' '+fmtQty(it.width)+'个';else u=' '+dimText(it.width)+'×'+dimText(it.height);
+        return it.name+u+' '+it.price;
+      }).join('\n')).join('\n');
+      $('quickInput').value=text;
+      // 用识别到的基材/颜色更新报价头信息
+      const mats=[...new Set(data.rooms.map(r=>(r._meta&&r._meta.material)||'').filter(Boolean))];
+      if(mats.length&&$('f_material'))$('f_material').value=mats.join('/');
+      renderDiagnostics(data.diagnostics||[]);
+      let tip='已生成 '+newRooms.length+' 个空间，请在下方表格核对修改（图片已附到对应空间）';
+      if(syncN)tip+='；已按小项价格预设同步 '+syncN+' 处单价';
+      const warns=data.size_warnings||[];
+      if(warns.length)tip+='；⚠ 有 '+warns.length+' 个空间尺寸偏大，请在下方表格手动更改（详见识别诊断）';
+      toast(tip,warns.length?6500:4000);
+      $('quoteTable').scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(e){toast('识别失败：'+e.message,4000);}
+    finally{btn.disabled=false;btn.textContent='🤖 识别并生成报价单';}
+  };
+
+  function renderDiagnostics(diags){
+    const box=$('aiDiagList');box.innerHTML='';
+    diags.forEach(d=>{
+      const div=document.createElement('div');div.className='diag-item';
+      if(d.merge_note){
+        div.innerHTML='<div class="dh"><b>'+esc(d.filename||'去重')+'</b><span class="diag-tag">'+esc(d.space)+'</span></div>'
+          +'<div class="linkage-tip">'+esc(d.merge_note)+'</div>';
+      }else if(d.size_warning){
+        div.innerHTML='<div class="dh"><b>'+esc(d.filename||'尺寸偏大')+'</b><span class="diag-tag">'+esc(d.space||'')+'</span>'
+          +'<span class="diag-tag warn">需人工核对</span></div>'
+          +'<div class="size-warn">⚠ '+esc(d.size_warning)+'</div>'
+          +'<div style="margin-top:4px;color:var(--muted)">请在下方报价表格对应空间，按实际图纸把宽/高数值改正。</div>';
+      }else if(d.source_note){
+        div.innerHTML='<div class="dh"><b>'+esc(d.filename||'来源')+'</b><span class="diag-tag">'+esc(d.space||'')+'</span></div>'
+          +'<div class="linkage-tip">'+esc(d.source_note)+'</div>';
+      }else if(d.error){
+        div.innerHTML='<div class="dh"><b>'+esc(d.filename||'链接')+'</b><span class="diag-tag err">失败</span></div><div>'+esc(d.error)+'</div>';
+      }else{
+        const conf={high:'高',medium:'中',low:'低',none:'无'}[d.confidence]||'?';
+        const confCls=d.confidence==='high'?'good':(d.confidence==='medium'?'warn':'err');
+        const dim=d.dim_mm||{};
+        const dimtxt=[dim.width?'宽'+dim.width:null,dim.height?'高'+dim.height:null,dim.depth?'深'+dim.depth:null].filter(Boolean).join(' / ')||'未识别到尺寸';
+        div.innerHTML='<div class="dh"><b>'+esc(d.filename)+'</b><span class="diag-tag">'+esc(d.space)+'</span>'
+          +'<span class="diag-tag '+confCls+'">置信度'+conf+'</span></div>'
+          +'<div>'+esc(dimtxt)+' mm'+(d.color?' · 颜色 '+esc(d.color):'')+(d.material?' · 基材 '+esc(d.material):'')+'</div>'
+          +'<div style="margin-top:3px;color:var(--primary)">构件：'+esc((d.detected||[]).join('、')||'无')+'</div>'
+          +(d.dim_source_note?'<div class="linkage-tip">📐 '+esc(d.dim_source_note)+'</div>':'')
+          +((d.linkage_notes||[]).length?'<div class="linkage-tip">⚠ '+esc(d.linkage_notes.join('；'))+'</div>':'')
+          +(d.ocr_text?'<div class="ocr">图上文字：'+esc(d.ocr_text)+'</div>':'');
+      }
+      box.appendChild(div);
+    });
+    $('aiDiag').classList.add('show');
+  }
+})();
+
+init();
+</script>
+</body>
+</html>

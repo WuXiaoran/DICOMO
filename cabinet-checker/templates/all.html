@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>柜体报价工具箱 · 统一工作台</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --muted:#6b7688; --line:#e3e8f0;
+    --brand:#2f5fe0; --brand-d:#2449b8; --ok:#1a9c6b; --info:#3a7bd5;
+    --shadow:0 2px 12px rgba(30,50,90,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+  /* 顶部栏 */
+  header{background:linear-gradient(135deg,#2f5fe0,#4a7bf0);color:#fff;box-shadow:var(--shadow);z-index:10}
+  .bar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px 6px}
+  .brand{font-size:16px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .brand .logo{width:24px;height:24px;background:rgba(255,255,255,.2);border-radius:7px;display:flex;
+    align-items:center;justify-content:center;font-size:14px}
+  .bar .tools{display:flex;gap:8px}
+  .bar .tools a{color:#fff;text-decoration:none;font-size:12px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 10px;white-space:nowrap}
+  .bar .tools a:active{background:rgba(255,255,255,.3)}
+
+  /* 标签栏：横向可滚动 */
+  .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 10px 8px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 13px;border-radius:9px;
+    font-size:13px;font-weight:600;color:rgba(255,255,255,.82);background:rgba(255,255,255,.1);
+    cursor:pointer;white-space:nowrap;border:1px solid transparent;transition:.15s}
+  .tab .ic{font-size:15px}
+  .tab:active{transform:scale(.97)}
+  .tab.on{background:#fff;color:var(--brand);border-color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+
+  /* 内容区 */
+  main{flex:1;min-height:0;position:relative;background:var(--bg)}
+  #frame{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+  #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:var(--bg);color:var(--muted);font-size:14px;z-index:2}
+  #loading .sp{width:26px;height:26px;border:3px solid #d8e2f7;border-top-color:var(--brand);
+    border-radius:50%;animation:spin .8s linear infinite;margin-right:10px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media(max-width:560px){
+    .brand{font-size:14px}
+    .bar .tools a{font-size:11px;padding:4px 8px}
+    .tab{font-size:12px;padding:7px 11px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="bar">
+      <div class="brand"><span class="logo">🧰</span>柜体报价工具箱</div>
+      <div class="tools">
+        <a id="openNew" href="#" title="在新窗口打开当前功能">↗ 全屏</a>
+      </div>
+    </div>
+    <div class="tabs" id="tabs">
+      <div class="tab on" data-key="check" data-src="/check"><span class="ic">📋</span>报价核对</div>
+      <div class="tab" data-key="measure" data-src="/measure"><span class="ic">📐</span>尺寸识别</div>
+      <div class="tab" data-key="studio" data-src="/studio"><span class="ic">🛠</span>设计工作台</div>
+      <div class="tab" data-key="quote" data-src="/quote"><span class="ic">💰</span>智能报价</div>
+      <div class="tab" data-key="fusion" data-src="/fusion"><span class="ic">🔀</span>多源融合</div>
+    </div>
+  </header>
+  <main>
+    <div id="loading"><span class="sp"></span>正在加载…</div>
+    <iframe id="frame" src="" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </main>
+</div>
+
+<script>
+(function(){
+  var frame = document.getElementById('frame');
+  var loading = document.getElementById('loading');
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+  var openNew = document.getElementById('openNew');
+
+  // 从当前地址读取 sharecode，拼进 iframe 子页地址（与 cookie 双保险）
+  var sc = new URLSearchParams(location.search).get('sharecode') || '';
+  function withSC(path){
+    if(!sc) return path;
+    return path + (path.indexOf('?')>=0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc);
+  }
+
+  var current = null; // 当前 key
+
+  function setActive(key){
+    tabs.forEach(function(t){ t.classList.toggle('on', t.dataset.key===key); });
+    // 把选中的标签滚动到可视区
+    var el = tabs.find(function(t){ return t.dataset.key===key; });
+    if(el && el.scrollIntoView){ try{ el.scrollIntoView({block:'nearest',inline:'center'}); }catch(e){} }
+  }
+
+  function load(key, src){
+    if(current===key && frame.getAttribute('src')) return; // 已加载，避免重复刷新
+    current = key;
+    setActive(key);
+    loading.style.display = 'flex';
+    frame.src = withSC(src);
+    try{ history.replaceState(null,'','#'+key); }catch(e){}
+  }
+
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ load(t.dataset.key, t.dataset.src); });
+  });
+
+  // iframe 加载完成：修正内部导航（避免点“报价核对”时在 iframe 内嵌套融合页），并同步外层高亮
+  frame.addEventListener('load', function(){
+    loading.style.display = 'none';
+    try{
+      var doc = frame.contentDocument;
+      // 把子页面里指向根地址的“报价核对”链接改到独立核对页，防止 iframe 内嵌套
+      if(doc && doc.querySelectorAll){
+        var links = doc.querySelectorAll('a[href="/"]');
+        for(var i=0;i<links.length;i++){ links[i].setAttribute('href','/check'); }
+      }
+      var p = frame.contentWindow.location.pathname;
+      var map = {'/':'check','/check':'check','/measure':'measure','/studio':'studio','/quote':'quote','/fusion':'fusion'};
+      if(map[p] && map[p]!==current){ current = map[p]; setActive(map[p]); }
+    }catch(e){}
+  });
+
+  // 全屏：新窗口打开当前子页（带 sharecode）
+  openNew.addEventListener('click', function(e){
+    e.preventDefault();
+    var t = tabs.find(function(x){ return x.dataset.key===current; }) || tabs[0];
+    var url = withSC(t.dataset.src);
+    // 线上相对地址补成绝对地址
+    if(url.charAt(0)==='/'){ url = location.origin + url; }
+    window.open(url, '_blank');
+  });
+
+  // 支持通过 #key 直接打开指定功能
+  var hash = (location.hash||'').replace('#','');
+  var initial = tabs.find(function(t){ return t.dataset.key===hash; }) || tabs[0];
+  load(initial.dataset.key, initial.dataset.src);
+})();
+</script>
+</body>
+</html>

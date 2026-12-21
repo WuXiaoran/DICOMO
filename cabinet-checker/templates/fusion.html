@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>多源融合矫正 · 图片+CAD+酷家乐</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --muted:#6b7688; --line:#e3e8f0;
+    --brand:#2f5fe0; --brand-d:#2449b8; --ok:#1a9c6b; --ok-bg:#e8f7f0;
+    --warn:#d9822b; --warn-bg:#fff3e6; --err:#d23b3b; --err-bg:#fdecec;
+    --info:#3a7bd5; --info-bg:#eaf2fd; --shadow:0 6px 24px rgba(30,50,90,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:960px;margin:0 auto;padding:22px 16px 80px}
+  header{text-align:center;margin-bottom:14px}
+  header h1{font-size:24px;margin:0 0 4px}
+  header h1 .dot{color:var(--brand)}
+  header p{color:var(--muted);margin:0;font-size:13px}
+  .nav{text-align:center;margin-bottom:16px;font-size:13px}
+  .nav a{color:var(--brand);text-decoration:none;margin:0 9px}
+  .nav a.on{font-weight:700;border-bottom:2px solid var(--brand)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card .sub{color:var(--muted);font-size:12px;margin:0 0 14px}
+  .srcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .drop{border:2px dashed #c9d4e6;border-radius:12px;padding:18px 12px;text-align:center;
+    background:#fafbff;transition:.2s;cursor:pointer}
+  .drop:hover,.drop.drag{border-color:var(--brand);background:#f0f5ff}
+  .drop .icon{font-size:28px;margin-bottom:2px}
+  .drop h3{margin:0 0 3px;font-size:14px}
+  .drop .hint{color:var(--muted);font-size:11px;line-height:1.5}
+  .drop input{display:none}
+  .drop.kjl{border-color:#e3b96b;background:#fffbf2}
+  .drop.kjl:hover{border-color:#d9822b;background:#fff6e6}
+
+  .files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .fitem{position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f7f9fc;
+    padding:5px 24px 5px 8px;font-size:11px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fitem .tag{font-size:10px;color:#fff;background:var(--brand);border-radius:6px;padding:0 5px;margin-right:5px}
+  .fitem .tag.kjl{background:#d9822b}.fitem .tag.cad{background:#1a9c6b}.fitem .tag.sheet{background:#7c5cff}
+  .fitem .rm{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;
+    border:none;background:rgba(20,30,50,.55);color:#fff;font-size:12px;line-height:18px;text-align:center;cursor:pointer;padding:0}
+
+  textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;
+    resize:vertical;min-height:62px;font-family:inherit;margin-top:8px}
+  .action{text-align:center;margin-top:16px}
+  button.primary{background:var(--brand);color:#fff;border:none;border-radius:10px;
+    padding:13px 40px;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(47,95,224,.3)}
+  button.primary:disabled{background:#a9b6d6;cursor:not-allowed;box-shadow:none}
+  button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand);border-radius:9px;padding:10px 22px;font-size:14px;cursor:pointer}
+  .msg{margin-top:10px;font-size:13px;min-height:18px;color:var(--err)}
+  .tip{font-size:12px;color:var(--muted);background:var(--info-bg);border-radius:8px;padding:10px 14px;margin-top:12px}
+  .tip b{color:var(--info)}
+
+  .result{display:none}
+  .sum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:6px}
+  .sum .pill{background:#eef3fd;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600}
+  .sum .pill.warn{background:var(--warn-bg);color:var(--warn)}
+
+  .group{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .group-h{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:12px 16px;background:linear-gradient(90deg,#eef3ff,#f7f9ff);border-bottom:1px solid var(--line)}
+  .group-h .gname{font-size:16px;font-weight:800;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .group-h .badge{font-size:11px;border-radius:12px;padding:2px 9px;font-weight:600}
+  .badge.high{background:var(--ok-bg);color:var(--ok)}
+  .badge.medium{background:var(--info-bg);color:var(--info)}
+  .badge.low{background:var(--warn-bg);color:var(--warn)}
+  .badge.none{background:#f1f3f7;color:var(--muted)}
+  .gbody{padding:14px 16px}
+
+  table.dim{width:100%;border-collapse:collapse;font-size:13px}
+  table.dim th,table.dim td{border:1px solid var(--line);padding:8px 10px;text-align:center}
+  table.dim th{background:#f7f9fc;color:var(--muted);font-weight:600}
+  table.dim td.adopt{background:var(--ok-bg);color:#0e7a52;font-weight:800;font-size:15px}
+  .srcchip{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:8px;padding:2px 7px;margin:2px;background:#fff}
+  .srcchip.CAD,.srcchip.酷家乐图纸{background:#e8f7f0;border-color:#a8e0c8}
+  .srcchip.酷家乐清单{background:#efeaff;border-color:#d3c4ff}
+  .srcchip.图片,.srcchip.PDF{background:#eaf2fd;border-color:#bcd6f7}
+  .srcchip.酷家乐链接{background:#fff3e6;border-color:#f0cd97}
+  .note{background:var(--warn-bg);border:1px solid #f0cd97;color:#9a5b12;border-radius:8px;
+    padding:8px 12px;font-size:12px;margin-top:10px;line-height:1.6}
+  .metaline{font-size:12px;color:var(--muted);margin-top:8px}
+  .diag{font-size:12px}
+  .diag .d{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#fff}
+  .diag .d .t{font-weight:700;color:var(--ink)}
+  .diag .d .e{color:var(--err)}
+  .diag .d .k{color:var(--warn)}
+  .export{text-align:center;margin-top:6px}
+  .lim{font-size:12px;color:#9a5b12;background:var(--warn-bg);border:1px solid #f0cd97;border-radius:8px;padding:10px 14px;margin-top:10px}
+  @media(max-width:600px){
+    .wrap{padding:16px 12px 60px}header h1{font-size:20px}
+    .card{padding:16px}table.dim th,table.dim td{padding:6px 5px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>多源融合矫正<span class="dot">.</span></h1>
+    <p>图片 + CAD + 酷家乐 —— 同一空间自动归并，交叉矫正尺寸</p>
+  </header>
+  <div class="nav">
+    <a href="/">报价核对</a>
+    <a href="/measure">尺寸识别</a>
+    <a href="/studio">设计工作台</a>
+    <a href="/quote">智能报价</a>
+    <a href="/fusion" class="on">多源融合（当前）</a>
+  </div>
+
+  <div class="card">
+    <h2>① 上传三类来源（可同时）</h2>
+    <p class="sub">系统按空间名自动归并，同一空间的多来源尺寸交叉矫正；可信度：酷家乐清单 / CAD ＞ 图片 OCR。</p>
+    <div class="srcgrid">
+      <div class="drop" id="dropImg">
+        <div class="icon">🖼️</div>
+        <h3>图片 / 草图</h3>
+        <div class="hint">尺寸图、手写草图、截图<br>png/jpg/webp，可多选</div>
+        <input type="file" id="inImg" multiple accept=".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff">
+      </div>
+      <div class="drop" id="dropCad">
+        <div class="icon">📐</div>
+        <h3>CAD 图纸</h3>
+        <div class="hint">.dxf 标注文字<br>含 DIMENSION 尺寸</div>
+        <input type="file" id="inCad" multiple accept=".dxf">
+      </div>
+      <div class="drop kjl" id="dropKjl">
+        <div class="icon">🧰</div>
+        <h3>酷家乐导出</h3>
+        <div class="hint">报价清单 Excel / 图纸 DXF<br>结构化尺寸，可信度最高</div>
+        <input type="file" id="inKjl" multiple accept=".xlsx,.xls,.csv,.dxf">
+      </div>
+    </div>
+    <div id="fileList" class="files"></div>
+
+    <div style="margin-top:16px;">
+      <h2>② 酷家乐分享链接（可选）</h2>
+      <p class="sub">每行一个。链接用于标注来源；<b>柜体尺寸需补充上面的导出文件或图片</b>。</p>
+      <textarea id="kjlUrls" placeholder="https://yun.kujiale.com/design/xxxxx/show&#10;或全景链接 / 模型链接"></textarea>
+      <div class="lim">说明：酷家乐分享页为动态渲染，尺寸数据在登录/授权接口后，无法从链接直接提取。请导出「定制报价清单(Excel)」或「图纸(DXF)」上传，用于精确矫正。</div>
+    </div>
+
+    <div class="action">
+      <button class="primary" id="runBtn">合并识别并矫正尺寸</button>
+      <button class="ghost" id="clearBtn" style="margin-left:8px;">清空</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="card">
+      <div class="sum" id="sum"></div>
+      <div class="sum-tip" style="text-align:center;font-size:12px;color:var(--muted);">绿色为多来源交叉矫正后的采纳尺寸；标记「请核对」的空间存在来源分歧或尺寸缺失。</div>
+      <div class="export"><button class="ghost" id="expBtn">导出矫正清单 CSV</button></div>
+    </div>
+    <div id="groups"></div>
+    <div class="card">
+      <h2>逐来源识别诊断</h2>
+      <div class="diag" id="diag"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let picked=[]; // {file, kind}
+function bindDrop(dropId, inputId, kind){
+  const drop=$(dropId), input=$(inputId);
+  drop.addEventListener('click',e=>{if(e.target!==input)input.click();});
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag');}));
+  drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files,kind));
+  input.addEventListener('change',()=>{addFiles(input.files,kind);input.value='';});
+}
+bindDrop('dropImg','inImg','图片');
+bindDrop('dropCad','inCad','CAD');
+bindDrop('dropKjl','inKjl','酷家乐清单');
+function addFiles(fl,kind){
+  for(const f of Array.from(fl||[])){
+    if(picked.length>=40)break;
+    if(picked.some(p=>p.file.name===f.name&&p.file.size===f.size))continue;
+    picked.push({file:f,kind:kind});
+  }
+  renderFiles();
+}
+function renderFiles(){
+  const box=$('fileList');box.innerHTML='';
+  picked.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='fitem';
+    const cls=p.kind==='CAD'?'cad':(p.kind==='酷家乐清单'?'kjl':'sheet');
+    d.innerHTML='<span class="tag '+cls+'">'+p.kind+'</span>'+esc(p.file.name)+
+      '<button class="rm" data-i="'+i+'">×</button>';
+    box.appendChild(d);
+  });
+  box.querySelectorAll('.rm').forEach(b=>b.onclick=()=>{picked.splice(+b.dataset.i,1);renderFiles();});
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fmt(v){return (v===null||v===undefined||v==='')?'—':v;}
+$('clearBtn').onclick=()=>{picked=[];renderFiles();$('kjlUrls').value='';$('result').classList.remove('show');$('result').style.display='none';$('msg').textContent='';};
+
+let LAST=null;
+$('runBtn').onclick=async()=>{
+  const urls=$('kjlUrls').value.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean);
+  if(!picked.length&&!urls.length){$('msg').textContent='请至少上传一个文件或粘贴酷家乐链接';return;}
+  const btn=$('runBtn');btn.disabled=true;btn.textContent='识别中…';$('msg').textContent='';
+  const fd=new FormData();
+  picked.forEach(p=>fd.append('files',p.file));
+  if(urls.length)fd.append('kujiale_urls',JSON.stringify(urls));
+  try{
+    const res=await fetch('/api/fusion/analyze',{method:'POST',body:fd});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'融合失败');
+    LAST=data;
+    renderResult(data);
+  }catch(e){$('msg').textContent='失败：'+e.message;}
+  finally{btn.disabled=false;btn.textContent='合并识别并矫正尺寸';}
+};
+
+function renderResult(d){
+  const spaces=d.spaces||[];
+  const conf=(d.source_count||0);
+  $('sum').innerHTML='<span class="pill">来源 '+conf+' 份</span>'+
+    '<span class="pill">空间 '+ (d.space_count||0) +' 个</span>'+
+    ((d.conflict_spaces||[]).length?'<span class="pill warn">'+d.conflict_spaces.length+' 个空间需核对</span>':'');
+
+  const gbox=$('groups');gbox.innerHTML='';
+  spaces.forEach(s=>{
+    const g=document.createElement('div');g.className='group';
+    const badge=s.confidence||'none';
+    let rows='';
+    [['width','宽'],['height','高'],['depth','深']].forEach(([k,label])=>{
+      const dd=(s.dim_detail||{})[k]||{};
+      const chips=(dd.observations||[]).map(o=>
+        '<span class="srcchip '+o.source+'">'+esc(o.source)+' '+fmt(o.value)+'mm</span>').join('')||'<span class="srcchip">无</span>';
+      rows+='<tr><td>'+label+'</td><td class="adopt">'+(fmt(s.dims[k])!=='—'?fmt(s.dims[k])+' mm':'—')+'</td>'+
+        '<td>'+esc(dd.method||'—')+'</td><td style="text-align:left">'+chips+'</td></tr>';
+    });
+    const notes=(s.notes||[]).filter(Boolean).map(n=>'<div class="note">⚠ '+esc(n)+'</div>').join('');
+    const srcs=(s.sources||[]).map(x=>'<span class="srcchip '+x.source_type+'">'+esc(x.source_type)+' · '+esc(x.filename)+'</span>').join('');
+    const elem=Object.keys(s.elements||{}).filter(e=>s.elements[e]).join('、');
+    g.innerHTML=
+      '<div class="group-h"><div class="gname">'+esc(s.space)+' <span class="cnt">'+ (s.sources||[]).length +' 来源</span></div>'+
+      '<span class="badge '+badge+'">置信 '+badge+'</span></div>'+
+      '<div class="gbody"><table class="dim"><thead><tr><th>维度</th><th>采纳尺寸</th><th>矫正依据</th><th>各来源原始值</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      notes+
+      '<div class="metaline">来源：'+srcs+'</div>'+
+      ((s.color||s.material||elem)?'<div class="metaline">颜色：'+esc(s.color||'—')+' ｜ 基材：'+esc(s.material||'—')+' ｜ 构件：'+esc(elem||'—')+'</div>':'')+
+      '</div>';
+    gbox.appendChild(g);
+  });
+
+  const db=$('diag');db.innerHTML='';
+  (d.diagnostics||[]).forEach(x=>{
+    const div=document.createElement('div');div.className='d';
+    if(x.error)div.innerHTML='<div class="t">'+esc(x.filename)+'</div><div class="e">'+esc(x.error)+'</div>';
+    else if(x.link){
+      div.innerHTML='<div class="t">🔗 '+esc(x.filename)+' <span class="k">'+esc(x.link.type||'链接')+'</span></div>'+
+        '<div class="k">ID '+(x.link.design_id||'未识别')+' · '+esc(x.note||'')+'</div>';
+    }
+    else{
+      const dm=x.dims||{};
+      div.innerHTML='<div class="t">'+esc(x.source_type||x.filetype)+' · '+esc(x.filename)+' <span class="k">'+esc(x.space||'')+'</span></div>'+
+        '<div>宽 '+fmt(dm.width)+' ｜ 高 '+fmt(dm.height)+' ｜ 深 '+fmt(dm.depth)+' mm ｜ 置信 '+esc(x.confidence||'—')+
+        (x.rows?' ｜ '+x.rows+' 行':'')+'</div>'+
+        ((x.linkage_notes||[]).length?'<div class="k">联动：'+esc(x.linkage_notes.join('；'))+'</div>':'');
+    }
+    db.appendChild(div);
+  });
+
+  $('result').style.display='block';
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+$('expBtn').onclick=()=>{
+  if(!LAST)return;
+  const rows=[['空间','宽(mm)','高(mm)','深(mm)','置信','需核对','来源']];
+  LAST.spaces.forEach(s=>rows.push([s.space,fmt(s.dims.width),fmt(s.dims.height),fmt(s.dims.depth),
+    s.confidence,((s.notes||[]).length?'是':'否'),
+    (s.sources||[]).map(x=>x.source_type+':'+x.filename).join(' | ')]));
+  const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='多源融合矫正清单.csv';a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>

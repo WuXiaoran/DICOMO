@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>柜体尺寸识别 · 多图按空间分类</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --muted:#6b7688; --line:#e3e8f0;
+    --brand:#2f5fe0; --brand-d:#2449b8; --ok:#1a9c6b; --ok-bg:#e8f7f0;
+    --warn:#d9822b; --warn-bg:#fff3e6; --err:#d23b3b; --err-bg:#fdecec;
+    --info:#3a7bd5; --info-bg:#eaf2fd; --shadow:0 6px 24px rgba(30,50,90,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 16px 80px}
+  header{text-align:center;margin-bottom:14px}
+  header h1{font-size:24px;margin:0 0 4px}
+  header h1 .dot{color:var(--brand)}
+  header p{color:var(--muted);margin:0;font-size:13px}
+  .nav{text-align:center;margin-bottom:16px;font-size:13px}
+  .nav a{color:var(--brand);text-decoration:none;margin:0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+  .drop{border:2px dashed #c9d4e6;border-radius:12px;padding:26px 16px;text-align:center;
+    background:#fafbff;transition:.2s;cursor:pointer}
+  .drop:hover,.drop.drag{border-color:var(--brand);background:#f0f5ff}
+  .drop .icon{font-size:36px;margin-bottom:4px}
+  .drop h3{margin:0 0 4px;font-size:16px}
+  .drop .hint{color:var(--muted);font-size:12px}
+  .drop input{display:none}
+
+  .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .fitem{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f7f9fc;cursor:pointer}
+  .fitem .thumb{width:100%;height:88px;object-fit:cover;display:block;background:#e9eef7}
+  .fitem .ph{width:100%;height:88px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);background:#e9eef7}
+  .fitem .fname{font-size:11px;padding:5px 24px 6px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .fitem .rm{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+    border:none;background:rgba(20,30,50,.62);color:#fff;font-size:14px;line-height:22px;text-align:center;cursor:pointer;padding:0}
+
+  .action{text-align:center;margin-top:16px}
+  button.primary{background:var(--brand);color:#fff;border:none;border-radius:10px;
+    padding:13px 40px;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(47,95,224,.3)}
+  button.primary:disabled{background:#a9b6d6;cursor:not-allowed;box-shadow:none}
+  .msg{margin-top:10px;font-size:13px;min-height:18px;color:var(--err)}
+  .tip{font-size:12px;color:var(--muted);background:var(--info-bg);border-radius:8px;padding:10px 14px;margin-top:14px}
+
+  /* 结果 */
+  .result{display:none}
+  .sum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:6px}
+  .sum .pill{background:#eef3fd;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600}
+  .sum .pill.no{background:#f1f3f7;color:var(--muted)}
+  .sum-tip{text-align:center;font-size:12px;color:var(--muted);margin-bottom:16px}
+
+  .group{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .group-h{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:12px 16px;background:linear-gradient(90deg,#eef3ff,#f7f9ff);border-bottom:1px solid var(--line)}
+  .group-h .gname{font-size:16px;font-weight:800;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .group-h .gname .cnt{font-size:12px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:12px;padding:1px 8px}
+  .gcopy{border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:8px;
+    padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .gcopy.copied{background:var(--ok);border-color:var(--ok);color:#fff}
+
+  .item{padding:14px 16px;border-bottom:1px solid #eef1f6}
+  .item:last-child{border-bottom:none}
+  .item-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .item-top img{width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none;background:#f0f3f9}
+  .item-top .meta{flex:1;min-width:0}
+  .item-top .fn{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item-top .sub{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:20px;font-weight:600;font-size:11px}
+  .tag.high{background:var(--ok-bg);color:var(--ok)}
+  .tag.medium{background:var(--warn-bg);color:var(--warn)}
+  .tag.low,.tag.none{background:var(--err-bg);color:var(--err)}
+
+  select.spacesel{margin-left:auto;flex:none;font-size:12px;border:1px solid var(--line);border-radius:8px;
+    padding:5px 8px;background:#fff;color:var(--ink);max-width:92px}
+
+  .dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .dim{border:1px solid var(--line);border-radius:9px;padding:7px 6px;text-align:center;background:#f7f9fc}
+  .dim .lbl{font-size:11px;color:var(--muted)}
+  .dim .val{font-size:20px;font-weight:800;color:var(--brand);line-height:1.25}
+  .dim .unit{font-size:10px;color:var(--muted)}
+  .dim.empty .val{color:#c2c9d6}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{border:1px solid #d6e0f5;background:#f8faff;color:var(--ink);border-radius:8px;
+    padding:7px 10px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;max-width:100%;word-break:break-all}
+  .chip:active,.chip.copied{background:var(--ok);border-color:var(--ok);color:#fff}
+  .chip .cn{font-size:10px;color:var(--muted);font-family:-apple-system,sans-serif}
+  .chip.copied .cn{color:#e8fff5}
+
+  .raw-toggle{font-size:11px;color:var(--muted);background:none;border:none;padding:0;margin-top:8px;cursor:pointer;text-decoration:underline}
+  .ocr-box{background:#f7f9fc;border-radius:8px;padding:9px 11px;font-size:12px;color:var(--muted);
+    white-space:pre-wrap;word-break:break-all;margin-top:6px;max-height:120px;overflow:auto;display:none}
+  .ocr-box.show{display:block}
+  .nodim{font-size:12px;color:var(--err);background:var(--err-bg);border-radius:8px;padding:7px 10px;margin-bottom:8px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:rgba(25,35,55,.92);color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center;word-break:break-all}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .spin{display:inline-block;width:15px;height:15px;border:3px solid #dbe4f5;border-top-color:var(--brand);
+    border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(max-width:560px){
+    .wrap{padding:16px 10px 70px} .card{padding:15px}
+    header h1{font-size:21px} .dim .val{font-size:18px}
+    .files{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>柜体尺寸<span class="dot">识别</span></h1>
+    <p>一次上传多张尺寸图 / CAD，自动识别宽高深，按空间分类，点一下文字即可复制</p>
+  </header>
+  <div class="nav"><a href="/">报价核对</a><a href="/measure">尺寸识别</a><a href="/studio">设计工作台</a><a href="/quote">智能报价</a><a href="/fusion">多源融合矫正</a></div>
+
+  <div class="card">
+    <label class="drop" id="drop">
+      <div class="icon">📐</div>
+      <h3>上传尺寸图 / CAD（可多选）</h3>
+      <div class="hint">图片：png / jpg / webp；CAD：dxf。支持一次拖入或选择多张</div>
+      <input type="file" id="file" multiple accept=".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff,.dxf">
+    </label>
+    <div class="files" id="files"></div>
+    <div class="action">
+      <button class="primary" id="btn" disabled>开始识别</button>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="tip">💡 文件名里带空间名（如「客厅电视柜」「主卧衣柜」）会自动分到对应空间；识别后也可以在每项右侧手动改分类。</div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="card" style="padding:14px 12px;margin-bottom:12px">
+      <div class="sum" id="sum"></div>
+      <div class="sum-tip">点任意尺寸文字即可复制 · 可单项复制，也可整组复制</div>
+    </div>
+    <div id="groups"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SPACES = ["玄关","客厅","餐厅","厨房","主卧","次卧","儿童房","书房","衣帽间","卫生间","阳台","其他"];
+let picked = [];   // [{file, url}]
+let items = [];    // 识别结果（含 space / preview）
+
+// ---------- 选择文件 ----------
+const fileInput = $("file"), drop = $("drop");
+fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+
+function addFiles(fl){
+  for (const f of Array.from(fl || [])) {
+    if (picked.length >= 40) { break; }
+    if (picked.some(p => p.file.name === f.name && p.file.size === f.size)) continue; // 去重
+    const isImg = /\.(png|jpe?g|bmp|webp|tiff?)$/i.test(f.name);
+    const url = isImg ? URL.createObjectURL(f) : "";
+    picked.push({ file: f, url, isImg });
+  }
+  renderPicked();
+}
+
+function renderPicked(){
+  const box = $("files"); box.innerHTML = "";
+  picked.forEach((p, i) => {
+    const div = document.createElement("div"); div.className = "fitem";
+    div.innerHTML = (p.isImg
+        ? '<img class="thumb" src="'+p.url+'" alt="">'
+        : '<div class="ph">CAD · DXF</div>')
+      + '<div class="fname">' + esc(p.file.name) + '</div>'
+      + '<button class="rm" data-i="'+i+'">×</button>';
+    box.appendChild(div);
+  });
+  box.querySelectorAll(".rm").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    const i = parseInt(b.dataset.i);
+    if (picked[i] && picked[i].url) URL.revokeObjectURL(picked[i].url);
+    picked.splice(i, 1);
+    renderPicked();
+  }));
+  const btn = $("btn");
+  btn.disabled = picked.length === 0;
+  btn.textContent = picked.length ? ("开始识别（" + picked.length + " 张）") : "开始识别";
+  $("msg").textContent = "";
+}
+
+// 点击上传区触发选择
+drop.addEventListener("click", e => { if (e.target !== fileInput) fileInput.click(); });
+
+// ---------- 开始识别 ----------
+let timer = null;
+$("btn").addEventListener("click", async () => {
+  if (!picked.length) return;
+  const btn = $("btn"), msg = $("msg");
+  msg.textContent = ""; btn.disabled = true;
+  const t0 = Date.now();
+  btn.innerHTML = '<span class="spin"></span>识别中… <span id="elapsed">0s</span>';
+  timer = setInterval(() => {
+    const el = $("elapsed");
+    if (el) el.textContent = Math.floor((Date.now() - t0) / 1000) + "s";
+  }, 500);
+
+  const fd = new FormData();
+  picked.forEach(p => fd.append("files", p.file));
+
+  try {
+    const res = await fetch("/api/measure_batch", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "识别失败");
+
+    // 合并前端预览图
+    const prevMap = new Map(picked.map(p => [p.file.name, p]));
+    items = (data.results || []).map((r, idx) => {
+      const p = prevMap.get(r.filename);
+      return Object.assign({}, r, {
+        _id: r.filename + "#" + idx,
+        preview: p && p.url ? p.url : "",
+        space: r.ok ? (r.space || "其他") : (r.space || guessSpace(r.filename))
+      });
+    });
+
+    renderSummary();
+    renderGroups();
+    $("result").style.display = "block";
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    msg.textContent = e.message;
+  } finally {
+    clearInterval(timer);
+    btn.disabled = false;
+    btn.textContent = "开始识别（" + picked.length + " 张）";
+  }
+});
+
+// 后端没返回 space 时的前端兜底（用于失败项）
+function guessSpace(name){
+  const rules = [["主卧",["主卧"]],["次卧",["次卧","客卧","卧室"]],["儿童房",["儿童"]],["书房",["书房","书桌","书柜"]],
+    ["厨房",["厨房","橱柜","吊柜","地柜"]],["卫生间",["卫生间","卫浴","浴室","洗手台","镜柜"]],
+    ["阳台",["阳台","洗衣","晾衣"]],["衣帽间",["衣帽间","衣柜"]],["客厅",["客厅","电视柜","茶几"]],["餐厅",["餐厅","餐边柜","酒柜"]],["玄关",["玄关","入户","鞋柜"]]];
+  for (const [sp, kws] of rules) if (kws.some(k => name.includes(k))) return sp;
+  return "其他";
+}
+
+function renderSummary(){
+  const ok = items.filter(it => it.ok);
+  const spaces = new Set(ok.map(it => it.space));
+  const withDim = ok.filter(it => it.dims && (it.dims.width || it.dims.height || it.dims.depth)).length;
+  $("sum").innerHTML =
+    '<span class="pill">共 '+items.length+' 张</span>' +
+    '<span class="pill">识别成功 '+ok.length+' 张</span>' +
+    '<span class="pill no">'+spaces.size+' 个空间</span>' +
+    '<span class="pill no">含尺寸 '+withDim+' 项</span>';
+}
+
+// ---------- 渲染分组 ----------
+function renderGroups(){
+  const wrap = $("groups"); wrap.innerHTML = "";
+
+  // 排序：按 SPACE_ORDER，再按原顺序
+  const order = sp => { const i = SPACES.indexOf(sp); return i < 0 ? 99 : i; };
+  const sorted = items.slice().sort((a, b) => {
+    if (a.ok !== b.ok) return a.ok ? -1 : 1;
+    const d = order(a.space) - order(b.space);
+    return d !== 0 ? d : 0;
+  });
+
+  const groups = new Map();
+  sorted.forEach(it => {
+    const sp = it.ok ? it.space : "未识别";
+    if (!groups.has(sp)) groups.set(sp, []);
+    groups.get(sp).push(it);
+  });
+
+  groups.forEach((list, sp) => {
+    const g = document.createElement("div"); g.className = "group";
+    const head = document.createElement("div"); head.className = "group-h";
+    head.innerHTML = '<div class="gname">' + esc(sp) + '<span class="cnt">' + list.length + ' 项</span></div>'
+      + (list.some(x => x.ok) ? '<button class="gcopy" data-sp="' + esc(sp) + '">复制本组</button>' : '');
+    g.appendChild(head);
+
+    list.forEach(it => g.appendChild(renderItem(it)));
+    wrap.appendChild(g);
+  });
+
+  wrap.querySelectorAll(".gcopy").forEach(b => b.addEventListener("click", () => copyGroup(b.dataset.sp, b)));
+  bindChips();
+}
+
+function renderItem(it){
+  const el = document.createElement("div"); el.className = "item";
+  if (!it.ok) {
+    el.innerHTML = '<div class="item-top"><div class="meta"><div class="fn">' + esc(it.filename) + '</div>'
+      + '<div class="sub" style="color:var(--err)">' + esc(it.error || "识别失败") + '</div></div></div>';
+    return el;
+  }
+
+  const d = it.dims || {};
+  const confMap = { high: ["高置信","high"], medium: ["中置信","medium"], low: ["低置信·请核对","low"], none: ["未识别到尺寸","none"] };
+  const c = confMap[it.confidence] || ["—","none"];
+
+  let html = '';
+  html += '<div class="item-top">'
+       +  (it.preview ? '<img src="'+it.preview+'" alt="">' : '<div style="width:52px;height:52px;border-radius:8px;background:#eef2fa;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);flex:none">DXF</div>')
+       +  '<div class="meta"><div class="fn">' + esc(it.filename) + '</div>'
+       +  '<div class="sub"><span class="tag '+c[1]+'">'+c[0]+'</span>'
+       +  (it.source ? '<span>'+esc(it.source)+'</span>' : '') + '</div></div>'
+       +  '<select class="spacesel" data-id="'+esc(it._id)+'">'
+       +  SPACES.map(s => '<option value="'+s+'"'+(s===it.space?' selected':'')+'>'+s+'</option>').join('')
+       +  '</select></div>';
+
+  const hasDim = d.width || d.height || d.depth;
+  html += '<div class="dims">'
+       +  '<div class="dim'+(d.width?'':' empty')+'"><div class="lbl">宽度 W</div><div class="val">'+(d.width||"—")+'</div><div class="unit">mm</div></div>'
+       +  '<div class="dim'+(d.height?'':' empty')+'"><div class="lbl">高度 H</div><div class="val">'+(d.height||"—")+'</div><div class="unit">mm</div></div>'
+       +  '<div class="dim'+(d.depth?'':' empty')+'"><div class="lbl">深度 D</div><div class="val">'+(d.depth||"—")+'</div><div class="unit">mm</div></div>'
+       +  '</div>';
+
+  if (!hasDim) html += '<div class="nodim">未识别到尺寸数字，可展开下方原始文字核对</div>';
+
+  html += '<div class="chips">';
+  (it.formats || []).forEach((f, i) => {
+    html += '<button class="chip" data-idx="'+it._id+'|'+i+'">'+esc(f.text)+'<span class="cn">'+esc(f.name)+'</span></button>';
+  });
+  html += '</div>';
+
+  html += '<button class="raw-toggle" data-id="'+esc(it._id)+'">查看原始文字</button>'
+       +  '<div class="ocr-box" id="ocr-'+esc(it._id)+'">' + esc(it.ocr_text || "（无）") + '</div>';
+
+  el.innerHTML = html;
+  return el;
+}
+
+function bindChips(){
+  // 复制格式文字
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const [id, idx] = chip.dataset.idx.split("|");
+      const it = items.find(x => x._id === id);
+      if (!it) return;
+      const f = (it.formats || [])[parseInt(idx)];
+      if (!f) return;
+      doCopy(f.text, chip, "已复制：" + f.text);
+    });
+  });
+  // 改空间分类
+  document.querySelectorAll(".spacesel").forEach(sel => {
+    sel.addEventListener("change", () => {
+      const it = items.find(x => x._id === sel.dataset.id);
+      if (it) { it.space = sel.value; renderSummary(); renderGroups(); }
+    });
+  });
+  // 展开原始文字
+  document.querySelectorAll(".raw-toggle").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const box = $("ocr-" + btn.dataset.id);
+      if (box) { box.classList.toggle("show"); btn.textContent = box.classList.contains("show") ? "收起原始文字" : "查看原始文字"; }
+    });
+  });
+}
+
+// 整组复制：每个柜子一行（编号/文件名 + 主格式）
+function copyGroup(sp, btn){
+  const list = items.filter(it => it.ok && it.space === sp);
+  const lines = list.map(it => {
+    const d = it.dims || {};
+    const main = (it.formats || []).find(f => /宽.*深.*高|^宽高/.test(f.text) || f.name.indexOf("×") >= 0 && f.name.indexOf("中文") < 0)
+              || (it.formats || []).find(f => f.name.indexOf("中文完整") >= 0);
+    const val = main ? main.text : [d.width, d.depth, d.height].filter(Boolean).join("*");
+    const name = it.filename.replace(/\.[^.]+$/, "");
+    return val ? (name + "：" + val) : name;
+  });
+  const text = "【" + sp + "】\n" + lines.join("\n");
+  doCopy(text, btn, "已复制「" + sp + "」整组 " + lines.length + " 项", true);
+}
+
+// ---------- 复制 ----------
+async function doCopy(text, btn, toastMsg, isGroup){
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+      document.body.removeChild(ta);
+      ok = true;
+    } catch (e) { ok = false; }
+  }
+  if (ok) {
+    if (btn) {
+      const old = btn.textContent;
+      btn.classList.add("copied");
+      if (!isGroup) btn.textContent = "✓ 已复制";
+      setTimeout(() => { btn.classList.remove("copied"); if (!isGroup) btn.textContent = old; }, 1200);
+    }
+    showToast(toastMsg);
+  } else {
+    showToast("复制失败，请长按文字手动复制");
+  }
+}
+
+let toastTimer = null;
+function showToast(msg){
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1700);
+}
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+</script>
+</body>
+</html>

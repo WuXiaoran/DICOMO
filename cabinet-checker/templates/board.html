@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
+<title>DICOMO 订单管理平台 · 客户查单</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--line:#e3e8f0;--text:#1e293b;--muted:#7b879c;--pri:#2f6fd0;--ok:#1e9e6a;--warn:#e07a26;--red:#d0453b;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:40px;}
+header{background:linear-gradient(135deg,#20262f,#11151b);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:25;box-shadow:0 2px 10px rgba(0,0,0,.18);}
+.hrow{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto;}
+#hlogo{height:30px;filter:invert(1);display:block;}
+.hdiv{width:1px;height:26px;background:rgba(255,255,255,.25);}
+h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.5px;}
+.sub{font-size:11.5px;opacity:.85;margin-top:2px;}
+.ghost{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;margin-left:auto;}
+.wrap{max-width:1100px;margin:0 auto;padding:14px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 4px rgba(30,50,90,.05);}
+/* 登录 */
+#login{max-width:420px;margin:34px auto;padding:26px 22px;text-align:center;}
+#login h2{font-size:17px;margin:0 0 6px;}
+#login p{font-size:12.5px;color:var(--muted);margin:0 0 18px;line-height:1.7;}
+#code{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:9px;font-size:16px;text-align:center;letter-spacing:2px;text-transform:uppercase;outline:none;}
+#code:focus{border-color:var(--pri);}
+.btn{border:none;border-radius:9px;padding:11px 18px;font-size:14px;cursor:pointer;font-weight:600;}
+.btn-pri{background:var(--pri);color:#fff;width:100%;margin-top:12px;}
+.err{color:#c0392b;font-size:12.5px;margin-top:10px;min-height:18px;}
+.tip{font-size:11.5px;color:var(--muted);margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;text-align:left;line-height:1.8;}
+/* 入口 */
+.entries{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.entry{padding:15px 15px;cursor:pointer;border:2px solid transparent;transition:.15s;position:relative;overflow:hidden;}
+.entry::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#c8d5e8;}
+.entry .t{font-size:16px;font-weight:800;letter-spacing:.3px;}
+.entry .d{font-size:11.5px;color:var(--muted);margin-top:4px;}
+.entry .cnt{position:absolute;right:12px;top:12px;font-size:11.5px;color:var(--muted);background:#f1f5fb;padding:1px 8px;border-radius:20px;}
+.entry.on{border-color:var(--pri);background:#f0f6ff;}
+.entry.on::before{background:var(--pri);}
+.entry.on .t{color:#1b4f96;}
+/* 工具条 / 搜索 */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:12.5px;cursor:pointer;color:var(--text);}
+.tbtn.on{background:var(--pri);color:#fff;border-color:var(--pri);}
+.tinfo{font-size:11.5px;color:var(--muted);margin-left:auto;}
+#jumpInput{width:100%;padding:10px 13px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;outline:none;margin-bottom:8px;background:#fff;}
+#jumpInput:focus{border-color:var(--pri);}
+.jumpbox{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;}
+.jumpbox .jb-t{font-size:11.5px;color:var(--muted);padding:2px 6px 6px;}
+.jr{display:flex;gap:8px;align-items:center;padding:8px 7px;border-top:1px solid var(--line);cursor:pointer;font-size:12.5px;}
+.jr:active{background:#f4f8ff;}
+.jr .jno{font-weight:700;letter-spacing:.2px;}
+.jr .jmeta{color:var(--muted);font-size:11.5px;}
+.jr .jgo{margin-left:auto;color:var(--pri);white-space:nowrap;font-size:11.5px;}
+/* 标签筛选（仅业主订单显示） */
+.tagbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center;}
+.tagbar .lb{font-size:11.5px;color:var(--muted);margin-right:2px;}
+.tchip{font-size:11.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;white-space:nowrap;}
+.tchip.on{background:var(--pri);color:#fff;border-color:var(--pri);}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.lg{font-size:11.5px;padding:3px 9px;border-radius:20px;border-left-width:4px;border-left-style:solid;}
+/* 月份大项（与管理端一致） */
+.month-block{margin-bottom:18px;}
+.month-head{position:relative;display:flex;align-items:center;gap:9px;background:linear-gradient(100deg,#263b5e,#3a5a8c);color:#fff;padding:9px 13px;border-radius:10px 10px 0 0;cursor:pointer;user-select:none;}
+.month-head:active{filter:brightness(1.07);}
+.month-head .mfold{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;background:rgba(255,255,255,.2);font-size:13px;font-weight:800;flex:none;}
+.mtitle{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:800;letter-spacing:.5px;white-space:nowrap;}
+.mbadge{margin-left:auto;background:rgba(255,255,255,.2);padding:2px 11px;border-radius:20px;font-size:12px;font-weight:700;}
+.month-block.no-month .month-body{border-radius:10px;}
+.month-body{padding:10px 0 0;background:#f4f7fb;border-radius:0 0 10px 10px;}
+.mcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 2px 2px;}
+@media(max-width:1180px){.mcards{grid-template-columns:1fr}}
+/* 业主卡片 */
+.gcard{border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(30,50,90,.07);background:#fff;border:1px solid var(--line);scroll-margin-top:80px;}
+.gchead{padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-left:6px solid transparent;}
+.fold{border:none;background:rgba(255,255,255,.8);border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:13px;color:#40506a;flex:none;}
+.gname{font-size:16px;font-weight:800;letter-spacing:.3px;}
+.gaddr{font-size:11.5px;padding:2px 9px;border-radius:20px;background:rgba(255,255,255,.85);font-weight:600;}
+.gdsg{font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.75);font-weight:600;}
+.gcnt{font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.85);font-weight:700;margin-left:auto;}
+.ghid{font-size:10.5px;padding:2px 8px;border-radius:20px;background:#fff3d6;color:#9a6a10;font-weight:600;}
+.gjump{padding:6px 12px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fbfcfe;border-bottom:1px solid var(--line);}
+.gjump .jl{font-size:10.5px;color:var(--muted);white-space:nowrap;}
+.jchip{font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;padding:3px 8px;border-radius:7px;border:1px solid #cfe0f8;background:#f2f8ff;color:var(--pri);cursor:pointer;white-space:nowrap;}
+.jchip:active{background:var(--pri);color:#fff;}
+.gbody{background:#fff;}
+/* 订单行 */
+.item{padding:10px 12px;border-top:1px solid #eef1f6;cursor:pointer;display:flex;gap:9px;align-items:flex-start;scroll-margin-top:80px;}
+.item:first-child{border-top:none;}
+.item:active{background:#f7faff;}
+.item.flash{background:#fff3c4;transition:background .4s;}
+.item .bar{width:4px;align-self:stretch;border-radius:3px;flex:none;}
+.item .main{flex:1;min-width:0;}
+.i1{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+.ono{font-weight:700;font-size:14px;letter-spacing:.2px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;}
+.cab{font-size:12.5px;color:var(--text);}
+.dsgpill{font-size:10.5px;padding:1px 7px;border-radius:20px;background:#f4f8ff;border:1px solid #d9e4f5;color:#2f5f9e;font-weight:600;white-space:nowrap;}
+.status{font-size:10.5px;padding:2px 8px;border-radius:20px;white-space:nowrap;font-weight:600;}
+.st-ok{background:#e4f7ee;color:#137a51;}
+.st-wait{background:#fff0dc;color:#a2600f;}
+.st-bad{background:#fdeaea;color:#b3372f;}
+.i2{font-size:11.5px;color:var(--muted);margin-top:5px;display:flex;gap:6px 11px;flex-wrap:wrap;align-items:center;}
+.i2 b{font-weight:600;color:#4a576c;}
+.zoom{font-size:11px;color:var(--pri);white-space:nowrap;align-self:center;border:1px solid #cfe0f8;background:#f2f8ff;border-radius:7px;padding:4px 8px;}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;font-size:13px;}
+.hidden-note{background:#fff8e8;border:1px dashed #e8c97a;color:#8a6413;border-radius:9px;padding:10px 12px;font-size:12px;margin-bottom:12px;}
+/* 弹层 */
+#mask{position:fixed;inset:0;background:rgba(15,25,45,.72);z-index:50;display:none;align-items:center;justify-content:center;padding:12px;}
+#mask.show{display:flex;}
+#modal{background:#fff;border-radius:14px;width:100%;max-width:760px;max-height:92vh;overflow:auto;position:relative;}
+.mhead{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#fff;z-index:2;}
+.mhead .mt{font-size:16px;font-weight:700;}
+.mclose{margin-left:auto;border:none;background:#eef2f8;border-radius:8px;width:32px;height:32px;font-size:18px;cursor:pointer;color:#52627c;}
+.zbtn{border:1px solid var(--line);background:#f2f8ff;color:var(--pri);border-radius:7px;padding:4px 8px;font-size:11.5px;cursor:pointer;white-space:nowrap;}
+.mbody{padding:16px 18px 22px;}
+.bigono{font-size:21px;font-weight:800;letter-spacing:.5px;word-break:break-all;}
+.bigcab{font-size:16px;margin-top:4px;}
+.biggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px;}
+.bf{background:#f6f8fc;border:1px solid var(--line);border-radius:9px;padding:10px 12px;}
+.bf .k{font-size:11.5px;color:var(--muted);}
+.bf .v{font-size:14.5px;font-weight:600;margin-top:3px;word-break:break-all;}
+.imgbox{margin-top:16px;text-align:center;background:#f6f8fc;border-radius:10px;padding:10px;overflow:auto;}
+.imgbox img{max-width:100%;transform-origin:center top;transition:transform .15s;cursor:zoom-in;}
+.noimg{color:var(--muted);font-size:12.5px;padding:18px;}
+/* 手机自适应 */
+@media(max-width:640px){
+ body{padding-bottom:32px;}
+ .wrap{padding:9px;}
+ header{padding:8px 10px;}
+ .hrow{gap:7px;}
+ #hlogo{height:22px;}
+ .hdiv{display:none;}
+ h1{font-size:14px;white-space:nowrap;}
+ .sub{font-size:10.5px;}
+ .ghost{padding:5px 8px;font-size:11px;white-space:nowrap;}
+ .entries{gap:9px;}
+ .entry{padding:12px 12px;}
+ .entry .t{font-size:14px;}
+ .entry .cnt{position:static;display:inline-block;margin-top:5px;}
+ .month-block{margin-bottom:12px;}
+ .month-head{padding:8px 10px;}
+ .mtitle{font-size:14px;}
+ .month-body{padding:8px 0 0;}
+ .mcards{gap:9px;}
+ .gchead{padding:8px 9px;gap:6px;}
+ .gname{font-size:15px;}
+ .gaddr{font-size:11px;}
+ .gjump{padding:5px 9px 7px;}
+ .item{padding:9px 9px;gap:7px;}
+ .ono{font-size:12.5px;}
+ .i2{font-size:11px;gap:5px 9px;}
+ .zoom{padding:3px 6px;font-size:10.5px;}
+ .toolbar{gap:6px;}
+ .tbtn{padding:6px 9px;font-size:12px;}
+ .tinfo{width:100%;margin-left:0;}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <img id="hlogo" src="/static/dicomo_logo.png" alt="DICOMO">
+    <div class="hdiv"></div>
+    <div><h1>DICOMO 订单管理平台</h1><div class="sub" id="hsub">迪科莫 · 订单进度查询</div></div>
+    <button class="ghost" id="logout" style="display:none">切换门店</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card" id="login">
+    <img src="/static/dicomo_logo.png" alt="DICOMO" style="height:40px;display:block;margin:0 auto 12px">
+    <h2>DICOMO 订单管理平台</h2>
+    <p>每个门店有独立代码，输入后只显示该门店的订单状态<br>首次输入后，手机再次打开本页无需重复输入</p>
+    <input id="code" placeholder="门店代码" autocomplete="off" autocapitalize="characters">
+    <button class="btn btn-pri" id="loginBtn">查看订单状态</button>
+    <div class="err" id="err"></div>
+    <div class="tip">看不到订单或代码不对？请联系对接的门店人员获取本店代码。不同门店的代码互不相通，不会看到其他门店的订单。</div>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="entries">
+      <div class="card entry on" data-type="owner" id="eOwner">
+        <div class="t">业主订单</div>
+        <div class="d">订单进度 / 发货 / 物流</div>
+        <div class="cnt" id="cOwner"></div>
+      </div>
+      <div class="card entry" data-type="supplement" id="eSupp">
+        <div class="t">补单清单</div>
+        <div class="d">补件加工 / 发货状态</div>
+        <div class="cnt" id="cSupp"></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="tbtn" id="btnHidden">查看已隐藏订单</button>
+      <button class="tbtn" id="btnRefresh">刷新</button>
+      <span class="tinfo" id="tinfo"></span>
+    </div>
+    <input id="jumpInput" placeholder="输入单号 / 业主 / 小区 / 柜型 / 设计师，点结果直接跳到订单">
+    <div class="jumpbox" id="jumpBox" style="display:none"></div>
+    <div class="tagbar" id="tagBar"></div>
+    <div id="hiddenNote" class="hidden-note" style="display:none"></div>
+    <div class="legend" id="legend"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div id="mask">
+  <div id="modal">
+    <div class="mhead"><span class="mt" id="mtitle">订单详情</span>
+      <button class="zbtn" id="zout">－</button><button class="zbtn" id="zin">＋ 放大</button><button class="zbtn" id="zreset">复位</button>
+      <button class="mclose" id="mclose">×</button></div>
+    <div class="mbody" id="mbody"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let STORE=null, TYPE='owner', SHOW_HIDDEN=false, PALETTE=[], DATA=null, ALL={}, TAGS=[], ACTIVE_TAG='';
+let MFOLD=new Set(), GFOLD=new Set();
+const F=({owner:[['order_no','订单号'],['cabinet','柜型'],['customer','业主名称'],['address','小区地址'],['designer','设计师'],['finance_date','财务入账'],['estimate_date','预估完工时间'],['progress','目前板件进度'],['same_batch','设置同发'],['ship_date','发货时间'],['logistics','物流信息']],
+ supplement:[['order_no','订单号'],['cabinet','柜型名称'],['customer','业主名称'],['address','小区地址'],['designer','设计师'],['progress','目前板件进度'],['ship_date','发货时间'],['logistics','物流单号']],
+ extra:[['short_ship','欠货发'],['owe_items','还欠什么'],['ship2_date','补发时间'],['logistics2','补发物流']]});
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(u,o){const r=await fetch(u,o);return r.json();}
+function statCls(p){p=String(p||'');if(/发货|完工|完成/.test(p))return 'st-ok';if(/待审|生产中|打包装|待|排产|补件|审图|报价/.test(p))return 'st-wait';if(/差|欠|缺|问题/.test(p))return 'st-bad';return 'st-wait';}
+/* 发货状态派生：与后端 ship_status 一致 */
+function shipStatusOf(o){
+  const owe=String(o.short_ship||'').trim()==='是'||!!String(o.owe_items||'').trim();
+  const d1=String(o.ship_date||'').trim(),l1=String(o.logistics||'').trim();
+  const d2=String(o.ship2_date||'').trim(),l2=String(o.logistics2||'').trim();
+  if(owe){if(d2||l2)return '已发货';if(d1||l1)return '已发货（欠货发）';return '';}
+  if(d1||l1)return '已发货';
+  return '';
+}
+function monthOfDate(s){const m=String(s||'').replace(/-/g,'/').match(/(\d{4})\s*\/\s*(\d{1,2})/);return m?(+m[1])+'年'+(+m[2])+'月':'未填月份';}
+function monthVal(mk){const m=String(mk||'').match(/(\d{4})年(\d{1,2})月/);return m?(+m[1])*100+(+m[2]):999999;}
+function shipDayNum(o){const m=String(o.ship_date||'').replace(/[-.]/g,'/').match(/(\d{4})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/);return m?(+m[1])*10000+(+m[2])*100+(+m[3]):0;}
+function sortItems(items){
+  if(TYPE==='supplement'){
+    return [...items].sort((a,b)=>{
+      const da=shipDayNum(a),db=shipDayNum(b);
+      if(da!==db)return (da||99999999)-(db||99999999);
+      return String(a.order_no||'').localeCompare(String(b.order_no||''));
+    });
+  }
+  return [...items].sort((a,b)=>String(a.finance_date||'').localeCompare(String(b.finance_date||''))||String(a.order_no||'').localeCompare(String(b.order_no||'')));
+}
+
+$('loginBtn').onclick=async()=>{
+  const code=$('code').value.trim(); if(!code){$('err').textContent='请输入门店代码';return;}
+  $('err').textContent=''; const r=await api('/board/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  if(!r.ok){$('err').textContent=r.error||'代码不正确';return;}
+  STORE=r.store; enter();
+};
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click();});
+$('logout').onclick=async()=>{await api('/board/api/logout',{method:'POST'});location.reload();};
+function enter(){
+  $('login').style.display='none';$('main').style.display='block';$('logout').style.display='block';
+  $('hsub').textContent=STORE.name+' · 订单进度查询';load();
+}
+document.querySelectorAll('.entry').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.entry').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');TYPE=el.dataset.type;SHOW_HIDDEN=false;ACTIVE_TAG='';MFOLD.clear();GFOLD.clear();load();
+});
+$('btnRefresh').onclick=()=>{ALL={};load();};
+$('btnHidden').onclick=()=>{if(!DATA)return;if(!DATA.hidden_count&&!SHOW_HIDDEN){toastBox('暂无已隐藏订单：全部已发货且最后一单发货超过 2 个月的订单组才会自动隐藏');return;}SHOW_HIDDEN=!SHOW_HIDDEN;render();};
+function toastBox(t){let e=$('toastBox');if(!e){e=document.createElement('div');e.id='toastBox';e.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#26344c;color:#fff;padding:10px 16px;border-radius:9px;font-size:12.5px;z-index:99;max-width:88%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.2)';document.body.appendChild(e);}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600);}
+async function load(){
+  const r=await api('/board/api/view?type='+TYPE);
+  if(!r.ok){if(r.error==='NO_AUTH'){location.reload();return;}alert(r.error||'加载失败');return;}
+  DATA=r;ALL[TYPE]=r;PALETTE=r.palette||[];TAGS=r.tags||r.progress_tags||[];
+  if(TYPE==='supplement')ACTIVE_TAG='';
+  $('tinfo').textContent='更新于 '+(r.saved_at||'-');
+  const other=TYPE==='owner'?'supplement':'owner';
+  if(!ALL[other])api('/board/api/view?type='+other).then(x=>{if(x.ok){ALL[other]=x;updateCounts();}});
+  updateCounts();render();
+}
+function updateCounts(){
+  const cnt=t=>{const d=ALL[t];return d?(TYPE===t?visibleCount():d.groups.filter(g=>!g.hidden).length)+' 组':'';};
+  $('cOwner').textContent=cnt('owner');$('cSupp').textContent=cnt('supplement');
+}
+function visibleCount(){return DATA?DATA.groups.filter(g=>!g.hidden).length:0;}
+function pal(i){return PALETTE[i]||{bg:'#eef2f8',bar:'#8895aa',fg:'#40506a'};}
+
+/* 搜索 / 跳转 */
+$('jumpInput').oninput=()=>{
+  const q=$('jumpInput').value.trim().toLowerCase();
+  if(!q){$('jumpBox').style.display='none';return;}
+  const hits=[];
+  Object.keys(ALL).forEach(t=>{
+    (ALL[t].groups||[]).forEach(g=>g.items.forEach(it=>{
+      const hay=[it.order_no,it.cabinet,it.progress,it.designer,g.customer,g.address,it.finance_date,it.estimate_date,it.seq].join(' ').toLowerCase();
+      if(hay.includes(q))hits.push({t,it,g});
+    }));
+  });
+  hits.sort((a,b)=>String(a.it.order_no||'').localeCompare(String(b.it.order_no||'')));
+  $('jumpBox').style.display='block';
+  $('jumpBox').innerHTML='<div class="jb-t">找到 '+hits.length+' 单，点一下直接跳到该订单位置（自动切换清单 / 展开隐藏与月份）</div>'+
+    (hits.length?hits.slice(0,40).map((h,i)=>'<div class="jr" data-j="'+i+'"><span class="jno">'+esc(h.it.order_no||'(无单号)')+'</span>'+
+      '<span class="jmeta">'+esc(h.g.customer)+(h.g.address?' · '+esc(h.g.address):'')+' · '+(h.t==='owner'?'业主订单':'补单清单')+(h.g.hidden?' · 已隐藏':'')+'</span>'+
+      '<span class="jgo">跳转 →</span></div>').join(''):'<div class="jb-t">没有匹配的订单</div>');
+  $('jumpBox').querySelectorAll('[data-j]').forEach(el=>el.onclick=async()=>{
+    const h=hits[+el.dataset.j];if(!h)return;
+    $('jumpBox').style.display='none';$('jumpInput').value='';
+    await jumpTo(h);
+  });
+};
+async function jumpTo(h){
+  if(h.t!==TYPE){
+    TYPE=h.t;document.querySelectorAll('.entry').forEach(x=>x.classList.toggle('on',x.dataset.type===TYPE));
+    ALL={};await load();
+  }
+  const g=DATA.groups.find(x=>x.key===h.g.key);
+  const mk=monthOfDate(h.it.finance_date);
+  let need=false;
+  if(g&&g.hidden&&!SHOW_HIDDEN){SHOW_HIDDEN=true;need=true;}
+  if(ACTIVE_TAG){ACTIVE_TAG='';need=true;}
+  if(MFOLD.delete(mk))need=true;
+  if(GFOLD.delete(h.g.key+'|'+mk))need=true;
+  if(need)render();
+  setTimeout(()=>{
+    const el=$('it_'+h.it.id);
+    if(!el){toastBox('该订单当前未显示');return;}
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+    el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800);
+  },120);
+}
+function jumpChip(id){
+  const el=$('it_'+id);if(!el)return;
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800);
+}
+/* 标签筛选（仅业主订单显示；补单不显示标签选择） */
+function renderTagBar(){
+  if(TYPE==='supplement'||!TAGS.length){$('tagBar').innerHTML='';$('tagBar').style.display='none';return;}
+  $('tagBar').style.display='flex';
+  $('tagBar').innerHTML='<span class="lb">进度标签</span>'+
+    '<span class="tchip '+(ACTIVE_TAG?'':'on')+'" data-tag="">全部</span>'+
+    TAGS.map(t=>'<span class="tchip '+(ACTIVE_TAG===t?'on':'')+'" data-tag="'+esc(t)+'">'+esc(t)+'</span>').join('');
+  $('tagBar').querySelectorAll('[data-tag]').forEach(el=>el.onclick=()=>{ACTIVE_TAG=el.dataset.tag;render();});
+}
+const TAG_SYNONYMS={
+  '欠门板':['欠门板','差门板','缺门板'],
+  '欠背板':['欠背板','差背板','缺背板'],
+  '欠圆弧':['欠圆弧','差圆弧','圆弧板','圆弧'],
+  '欠玻璃门':['欠玻璃门','差玻璃','玻璃门','玻璃精品门','玻璃']
+};
+function tagMatch(it){
+  if(!ACTIVE_TAG)return true;
+  const p=String(it.progress||'');
+  const syn=TAG_SYNONYMS[ACTIVE_TAG]||[ACTIVE_TAG];
+  return syn.some(k=>p.includes(k));
+}
+
+function render(){
+  if(TYPE==='supplement')ACTIVE_TAG='';
+  renderTagBar();
+  const gs=DATA.groups.filter(g=>SHOW_HIDDEN?true:!g.hidden);
+  updateCounts();
+  $('btnHidden').classList.toggle('on',SHOW_HIDDEN);
+  $('btnHidden').textContent=SHOW_HIDDEN?'重新隐藏':('查看已隐藏订单'+(DATA.hidden_count?' ('+DATA.hidden_count+')':''));
+  $('hiddenNote').style.display=SHOW_HIDDEN&&DATA.hidden_count?'block':'none';
+  if(SHOW_HIDDEN)$('hiddenNote').textContent='以下为已隐藏的订单组（全部已发货且最后一单发货超过 2 个月，或门店手动隐藏），共 '+DATA.hidden_count+' 组。点击「重新隐藏」可收起。';
+  const names=[...new Set(gs.map(g=>g.customer))];
+  $('legend').innerHTML=names.map(n=>{const c=pal(colorOf(n));return '<span class="lg" style="background:'+c.bg+';border-left-color:'+c.bar+';color:'+c.fg+'">'+esc(n)+'</span>';}).join('');
+  // 月份大项 → 业主小项
+  const mm=new Map();
+  gs.forEach(g=>{
+    const items=sortItems(g.items.filter(tagMatch));
+    items.forEach(it=>{
+      const mk=monthOfDate(it.finance_date);
+      if(!mm.has(mk))mm.set(mk,new Map());
+      const om=mm.get(mk);
+      if(!om.has(g.key))om.set(g.key,{g,items:[]});
+      om.get(g.key).items.push(it);
+    });
+  });
+  const mks=[...mm.keys()].sort((a,b)=>monthVal(a)-monthVal(b)||a.localeCompare(b,'zh'));
+  let shown=0,html='';
+  mks.forEach(mk=>{
+    const om=mm.get(mk);
+    const total=[...om.values()].reduce((s,x)=>s+x.items.length,0);
+    shown+=total;
+    const mf=MFOLD.has(mk);
+    // 月份徽章显示该月份下的订单数量
+    const noMonthHead=(TYPE==='supplement'&&mk==='未填月份');
+    html+='<section class="month-block'+(noMonthHead?' no-month':'')+'">'+
+      (noMonthHead?'':'<div class="month-head" data-mfold="'+esc(mk)+'">'+
+      '<span class="mfold">'+(mf?'+':'−')+'</span>'+
+      '<span class="mtitle">'+esc(mk)+'</span>'+
+      '<span class="mbadge">'+total+' 单</span></div>')+
+      '<div class="month-body"'+(mf?' hidden':'')+'><div class="mcards">';
+    [...om.values()].sort((a,b)=>String(a.g.customer||'').localeCompare(String(b.g.customer||''),'zh')||String(a.g.address||'').localeCompare(String(b.g.address||''),'zh')).forEach(({g,items})=>{
+      const c=pal(g.color),mgk=g.key+'|'+mk,gf=GFOLD.has(mgk);
+      let designer='';
+      for(const x of g.items){const dn=String(x.designer||'').trim();if(dn){designer=dn;break;}}
+      const chips=items.map(it=>'<span class="jchip" data-chip="'+esc(it.id)+'">'+esc(it.order_no||'(无单号)')+'</span>').join('');
+      html+='<div class="gcard" id="g_'+esc(g.key).replace(/[^a-zA-Z0-9]/g,'_')+'">'+
+        '<div class="gchead" style="background:'+c.bg+';color:'+c.fg+';border-left-color:'+c.bar+'">'+
+        '<button class="fold" data-gfold="'+esc(mgk)+'">'+(gf?'▸':'▾')+'</button>'+
+        '<span class="gname">'+esc(g.customer)+'</span>'+
+        (g.address&&g.address!==g.customer?'<span class="gaddr">'+esc(g.address)+'</span>':'')+
+        (designer?'<span class="gdsg">设计师 '+esc(designer)+'</span>':'')+
+        (g.hidden?'<span class="ghid">已隐藏</span>':'')+
+        '<span class="gcnt">'+items.length+' 单</span></div>'+
+        (items.length>1?'<div class="gjump"><span class="jl">单号跳转</span>'+chips+'</div>':'')+
+        '<div class="gbody" data-gbody="'+esc(mgk)+'"'+(gf?' hidden':'')+'>';
+      items.forEach(it=>{
+        const st=statCls(it.progress),ss=shipStatusOf(it);
+        const p1='<span class="ono">'+esc(it.order_no||'(无订单号)')+'</span>'+
+          (it.cabinet?'<span class="cab">'+esc(it.cabinet)+'</span>':'')+
+          (ss?'<span class="status '+statCls(ss)+'">'+esc(ss)+'</span>':'')+
+          (it.designer?'<span class="dsgpill">设计师 '+esc(it.designer)+'</span>':'');
+        const labs=(TYPE==='owner')
+          ? [['入账',it.finance_date],['预计完工',it.estimate_date]]
+          : [['发货时间',it.ship_date],['物流',it.logistics]];
+        const p2=labs.filter(x=>x[1]).map(x=>'<span><b>'+x[0]+'</b> '+esc(x[1])+'</span>').join('')+
+          (!ss&&it.progress?'<span class="status '+st+'">'+esc(it.progress)+'</span>':'')+
+          (it.short_ship||it.owe_items?'<span class="status st-bad">欠货发 · 还欠 '+esc(it.owe_items||'待确认')+'</span>':'')+
+          (it.ship2_date||it.logistics2?'<span><b>补发</b> '+esc(it.ship2_date||'')+' '+esc(it.logistics2||'')+'</span>':'');
+        html+='<div class="item" id="it_'+esc(it.id)+'" data-id="'+esc(it.id)+'"><div class="bar" style="background:'+c.bar+'"></div>'+
+          '<div class="main"><div class="i1">'+p1+'</div>'+(p2?'<div class="i2">'+p2+'</div>':'')+'</div>'+
+          '<div class="zoom">详情</div></div>';
+      });
+      html+='</div></div>';
+    });
+    html+='</div></div></section>';
+  });
+  $('list').innerHTML=html||('<div class="card empty">'+(ACTIVE_TAG?'该进度标签下暂无订单':(SHOW_HIDDEN?'暂无隐藏订单':'该门店此清单暂无订单'))+'</div>');
+  // 绑定事件
+  document.querySelectorAll('[data-mfold]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.mfold;if(MFOLD.has(k))MFOLD.delete(k);else MFOLD.add(k);render();
+  });
+  document.querySelectorAll('[data-gfold]').forEach(el=>el.onclick=e=>{
+    e.stopPropagation();const k=el.dataset.gfold;if(GFOLD.has(k))GFOLD.delete(k);else GFOLD.add(k);render();
+  });
+  document.querySelectorAll('.item').forEach(el=>el.onclick=()=>{
+    const it=DATA.groups.flatMap(g=>g.items).find(x=>x.id===el.dataset.id);
+    if(it)openItem(it);
+  });
+  document.querySelectorAll('[data-chip]').forEach(el=>el.onclick=e=>{e.stopPropagation();jumpChip(el.dataset.chip);});
+}
+function colorOf(n){return DATA.groups.find(g=>g.customer===n)?.color ?? 0;}
+
+function fieldsOf(t){return F[t]||F.owner;}
+let ZOOM=1;
+function setZoom(){ $('mbody').style.zoom=ZOOM; }
+$('zin').onclick=()=>{ZOOM=Math.min(3,+(ZOOM+.2).toFixed(2));setZoom();};
+$('zout').onclick=()=>{ZOOM=Math.max(.6,+(ZOOM-.2).toFixed(2));setZoom();};
+$('zreset').onclick=()=>{ZOOM=1;setZoom();};
+function openModal(title,html){$('mtitle').textContent=title;$('mbody').innerHTML=html;ZOOM=1;setZoom();$('mask').classList.add('show');}
+
+function openItem(it){
+  const c=pal(colorOf(it.customer)||0), fs=fieldsOf(TYPE).concat(F.extra.filter(([k])=>String(it[k]||'').trim()));
+  const title=it.customer+' · 订单详情';
+  const addr=(DATA.groups.find(g=>g.key===it.customer+'||'+it.address)||{}).address||'';
+  let h='<div class="bigono">'+esc(it.order_no||'(无订单号)')+'</div><div class="bigcab">'+esc(it.cabinet||'')+'</div>';
+  h+='<div style="margin-top:8px;font-size:13px;color:'+c.fg+'">业主 <b>'+esc(it.customer)+'</b>'+(addr&&addr!==it.customer?' · '+esc(addr):'')+'</div>';
+  h+='<div class="biggrid">'+fs.map(([k,lab])=>'<div class="bf"><div class="k">'+lab+'</div><div class="v" '+
+      (k==='progress'?'style="color:'+(statCls(it.progress)==='st-ok'?'var(--ok)':'var(--warn)')+'"':'')+'>'+esc(k==='short_ship'&&it[k]?'是（欠货发，两次物流）':(it[k]||'—'))+'</div></div>').join('')+'</div>';
+  h+='<div style="margin-top:14px;font-size:12px;color:var(--muted)">所属门店 '+esc(STORE.name)+' · '+(TYPE==='owner'?'业主订单':'补单清单')+'</div>';
+  if(it.image){h+='<div class="imgbox"><img id="bigImg" src="/board/img/'+esc(it.image)+'" alt="订单附图"></div>';}
+  else{h+='<div class="imgbox"><div class="noimg">该订单暂无附图。上方为本单完整状态，点顶部「＋ 放大」可放大查看；如需图纸/清单原图请联系门店上传。</div></div>';}
+  openModal(title,h);
+}
+$('mclose').onclick=()=>$('mask').classList.remove('show');
+$('mask').onclick=e=>{if(e.target===$('mask'))$('mask').classList.remove('show');};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('mask').classList.remove('show');});
+
+(async()=>{const r=await api('/board/api/me');if(r.ok&&r.store){STORE=r.store;enter();}})();
+</script>
+</body>
+</html>

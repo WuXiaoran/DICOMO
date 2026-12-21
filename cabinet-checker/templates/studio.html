@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>柜体设计工作台 · 草图/CAD 转清单</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --muted:#6b7688; --line:#e3e8f0;
+    --brand:#2f5fe0; --brand-d:#2449b8; --ok:#1a9c6b; --ok-bg:#e8f7f0;
+    --warn:#d9822b; --warn-bg:#fff3e6; --err:#d23b3b; --err-bg:#fdecec;
+    --info:#3a7bd5; --info-bg:#eaf2fd; --shadow:0 6px 24px rgba(30,50,90,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 16px 80px}
+  header{text-align:center;margin-bottom:12px}
+  header h1{font-size:26px;margin:0 0 4px}
+  header h1 .dot{color:var(--brand)}
+  header p{color:var(--muted);margin:0;font-size:13px}
+  .nav{text-align:center;margin-bottom:18px;font-size:13px}
+  .nav a{color:var(--brand);text-decoration:none;margin:0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+
+  .drop{border:2px dashed #c9d4e6;border-radius:12px;padding:28px 16px;text-align:center;
+    background:#fafbff;transition:.2s;cursor:pointer}
+  .drop:hover,.drop.drag{border-color:var(--brand);background:#f0f5ff}
+  .drop .icon{font-size:36px;margin-bottom:4px}
+  .drop h3{margin:0 0 4px;font-size:16px}
+  .drop .hint{color:var(--muted);font-size:12px}
+  .drop input{display:none}
+  .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px}
+  .fitem{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f7f9fc}
+  .fitem .thumb{width:100%;height:80px;object-fit:cover;display:block;background:#e9eef7;cursor:zoom-in}
+  .fitem .ph{width:100%;height:80px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);background:#e9eef7}
+  .fitem .fname{font-size:11px;padding:5px 24px 6px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fitem .rm{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+    border:none;background:rgba(20,30,50,.62);color:#fff;font-size:14px;line-height:22px;text-align:center;cursor:pointer;padding:0}
+  .action{text-align:center;margin-top:16px}
+  button.primary{background:var(--brand);color:#fff;border:none;border-radius:10px;
+    padding:12px 38px;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(47,95,224,.3)}
+  button.primary:disabled{background:#a9b6d6;cursor:not-allowed;box-shadow:none}
+  button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand);border-radius:9px;
+    padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer}
+  button.ghost:hover{background:#f0f5ff}
+  .msg{margin-top:10px;font-size:13px;min-height:18px;color:var(--err)}
+  .tip{font-size:12px;color:var(--muted);background:var(--info-bg);border-radius:8px;padding:10px 14px;margin-top:14px}
+
+  /* 结果区 */
+  .result{display:none}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .toolbar .left{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pill{background:#eef3fd;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600}
+  .pill.no{background:#f1f3f7;color:var(--muted)}
+  .toolbar .right{display:flex;flex-wrap:wrap;gap:8px}
+
+  .group{margin-bottom:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+  .group-h{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;
+    background:linear-gradient(90deg,#eef3ff,#f7f9ff);border-bottom:1px solid var(--line)}
+  .group-h h2{font-size:16px;margin:0;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .group-h h2 .cnt{font-size:12px;color:var(--muted);font-weight:500;background:#fff;border:1px solid var(--line);border-radius:12px;padding:1px 8px}
+  .group-h .gspace-edit{font-size:12px;border:1px solid var(--line);border-radius:7px;padding:4px 8px;color:var(--ink)}
+
+  .table-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:1500px;table-layout:fixed}
+  th,td{border:1px solid var(--line);padding:7px 6px;text-align:center;vertical-align:middle;word-break:break-word}
+  th{background:#f7f9fc;color:var(--muted);font-weight:600;font-size:12px;white-space:normal;line-height:1.3;position:sticky;top:0}
+  /* 固定各列宽度，避免窄列竖排 */
+  th:nth-child(1),td:nth-child(1){width:66px}   /* 图片 */
+  th:nth-child(2),td:nth-child(2){width:70px}   /* 空间 */
+  th:nth-child(3),td:nth-child(3){width:82px}   /* 柜名 */
+  th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6){width:56px} /* 宽高深 */
+  th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8){width:64px} /* 颜色基材 */
+  th:nth-child(17),td:nth-child(17){width:150px} /* 构件备注 */
+  td.editable{cursor:text}
+  td.editable:hover{background:#f8faff}
+  td input[type=text]{border:none;background:transparent;width:100%;min-width:54px;text-align:center;color:var(--ink);font-size:13px;font-family:inherit;padding:2px}
+  td input[type=text]:focus{outline:2px solid var(--brand);border-radius:4px;background:#fff}
+  .dim-cell{font-weight:700;color:var(--brand)}
+  .op{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}
+
+  /* 元素清单 chip */
+  .elem-list{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-width:150px}
+  .elem{font-size:11px;border-radius:6px;padding:2px 7px;white-space:nowrap}
+  .elem.auto{background:var(--info-bg);color:var(--info)}
+  .elem.manual{background:var(--ok-bg);color:var(--ok)}
+  .elem.none{color:#c2c9d6;font-size:11px}
+
+  .imgcell img{width:52px;height:52px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--line)}
+  .imgcell .addimg{display:inline-block;font-size:11px;color:var(--brand);border:1px dashed var(--brand);
+    border-radius:6px;padding:8px 6px;cursor:pointer;line-height:1.2}
+  .imgcell input[type=file]{display:none}
+
+  .conf{font-size:11px;padding:2px 6px;border-radius:10px}
+  .conf.high{background:var(--ok-bg);color:var(--ok)}
+  .conf.medium{background:var(--warn-bg);color:var(--warn)}
+  .conf.low,.conf.none{background:var(--err-bg);color:var(--err)}
+  .row-actions button{background:none;border:none;color:var(--err);cursor:pointer;font-size:12px;padding:2px 4px}
+
+  .detail{background:#fafbff;border-top:1px dashed var(--line);padding:10px 14px;font-size:12px;color:var(--muted)}
+  .detail .ocr{white-space:pre-wrap;word-break:break-all;max-height:90px;overflow:auto}
+  .elem-check{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .elem-check label{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);
+    border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;user-select:none}
+  .elem-check label.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+  .elem-check input{display:none}
+  .detail-toggle{font-size:12px;color:var(--brand);background:none;border:none;cursor:pointer;text-decoration:underline}
+
+  /* 预览弹窗 */
+  .modal{display:none;position:fixed;inset:0;background:rgba(15,22,40,.82);z-index:100;
+    align-items:center;justify-content:center;padding:20px;flex-direction:column}
+  .modal.show{display:flex}
+  .modal img{max-width:94vw;max-height:80vh;border-radius:8px;background:#fff}
+  .modal .cap{color:#fff;font-size:13px;margin-top:12px}
+  .modal .close{position:absolute;top:18px;right:24px;color:#fff;font-size:30px;background:none;border:none;cursor:pointer}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:rgba(25,35,55,.92);color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:200;max-width:88vw;text-align:center;word-break:break-all}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .spin{display:inline-block;width:15px;height:15px;border:3px solid #dbe4f5;border-top-color:var(--brand);
+    border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(max-width:560px){
+    .wrap{padding:16px 8px 70px} header h1{font-size:21px} .card{padding:15px}
+    .files{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>柜体设计<span class="dot">工作台</span></h1>
+    <p>丢草图 / 图片 / CAD / 效果图 → 自动识别尺寸与构件 → 按空间命名分列 → 导出表格和图片</p>
+  </header>
+  <div class="nav">
+    <a href="/">报价核对</a><a href="/measure">尺寸识别</a><a href="/studio">设计工作台</a><a href="/quote">智能报价</a><a href="/fusion">多源融合矫正</a>
+  </div>
+
+  <div class="card">
+    <label class="drop" id="drop">
+      <div class="icon">📐</div>
+      <h3>上传草图 / 图片 / CAD / 效果图（可多选）</h3>
+      <div class="hint">图片：png / jpg / webp（草图、效果图、尺寸标注图）· CAD：dxf · PDF：柜体清单<br>图上写了文字标注（尺寸、柜门、灯带等）的识别最准</div>
+      <input type="file" id="file" multiple accept=".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff,.dxf,.pdf">
+    </label>
+    <div class="files" id="files"></div>
+    <div class="action">
+      <button class="primary" id="btn" disabled>开始识别整理</button>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="tip">💡 <b>怎么用</b>：上传后系统自动从图上文字识别「尺寸 + 柜体/柜门/门铰/灯带/电源适配器/灯带开关/圆弧板/异形件 + 颜色基材」，并按空间命名。识别不到的构件，可在每行的「详情 · 手动勾选」里补上。效果图若没写标注，就用手动勾选。</div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="toolbar">
+      <div class="left" id="sum"></div>
+      <div class="right">
+        <button class="ghost" id="btnXlsx">⬇ 导出 Excel（带图片）</button>
+        <button class="ghost" id="btnCsv">⬇ 导出 CSV</button>
+        <button class="ghost" id="btnImg">⬇ 导出图片</button>
+      </div>
+    </div>
+    <div id="groups"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <button class="close" id="modalClose">×</button>
+  <img id="modalImg" src="" alt="">
+  <div class="cap" id="modalCap"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ELEMS = ["柜体","柜门","门铰","灯带","电源适配器","灯带开关","圆弧板","异形件"];
+const COLS = ["space","cabinet","width","height","depth","color","material","note"];
+let picked = [], rows = [];
+
+/* ---------- 上传 ---------- */
+const fileInput=$("file"), drop=$("drop");
+fileInput.addEventListener("change",()=>{addFiles(fileInput.files); fileInput.value="";});
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+drop.addEventListener("click",e=>{if(e.target!==fileInput) fileInput.click();});
+
+function addFiles(fl){
+  for(const f of Array.from(fl||[])){
+    if(picked.length>=40) break;
+    if(picked.some(p=>p.file.name===f.name&&p.file.size===f.size)) continue;
+    const isImg=/\.(png|jpe?g|bmp|webp|tiff?)$/i.test(f.name);
+    picked.push({file:f,url:isImg?URL.createObjectURL(f):"",isImg});
+  }
+  renderPicked();
+}
+function renderPicked(){
+  const box=$("files"); box.innerHTML="";
+  picked.forEach((p,i)=>{
+    const div=document.createElement("div");div.className="fitem";
+    div.innerHTML=(p.isImg?'<img class="thumb" src="'+p.url+'" data-i="'+i+'" alt="">':'<div class="ph" data-i="'+i+'">CAD / PDF</div>')
+      +'<div class="fname">'+esc(p.file.name)+'</div><button class="rm" data-i="'+i+'">×</button>';
+    box.appendChild(div);
+  });
+  box.querySelectorAll(".rm").forEach(b=>b.addEventListener("click",e=>{
+    e.stopPropagation();const i=+b.dataset.i;
+    if(picked[i]&&picked[i].url) URL.revokeObjectURL(picked[i].url);
+    picked.splice(i,1);renderPicked();
+  }));
+  box.querySelectorAll(".thumb,.ph").forEach(el=>el.addEventListener("click",()=>{
+    const i=+el.dataset.i; const p=picked[i];
+    if(p&&p.isImg) openModal(p.url,p.file.name);
+  }));
+  const btn=$("btn");btn.disabled=picked.length===0;
+  btn.textContent=picked.length?("开始识别整理（"+picked.length+" 个）"):"开始识别整理";
+  $("msg").textContent="";
+}
+
+/* ---------- 分析 ---------- */
+$("btn").addEventListener("click",async()=>{
+  const btn=$("btn"),msg=$("msg");msg.textContent="";btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span>识别整理中…';
+  const fd=new FormData();picked.forEach(p=>fd.append("files",p.file));
+  // 本地图片 dataURL（供导出嵌图）
+  const imgMap={};
+  for(const p of picked){ if(p.isImg) imgMap[p.file.name]=await fileToDataURL(p.file); }
+  try{
+    const res=await fetch("/api/studio/analyze",{method:"POST",body:fd});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||"分析失败");
+    rows=(data.entries||[]).map((r,i)=>{
+      if(r.ok) r.image=imgMap[r.filename]||"";
+      r._id="r"+i;
+      if(!r.manual_elements) r.manual_elements={};
+      return r;
+    });
+    renderAll();
+    $("result").style.display="block";
+    $("result").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){msg.textContent=e.message;}
+  finally{btn.disabled=false;btn.textContent="开始识别整理（"+picked.length+" 个）";}
+});
+
+function fileToDataURL(file){
+  return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file);});
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll(){renderSummary();renderGroups();}
+
+function renderSummary(){
+  const ok=rows.filter(r=>r.ok);
+  const spaces=new Set(ok.map(r=>r.space));
+  const withDim=ok.filter(r=>r.width||r.height||r.depth).length;
+  $("sum").innerHTML='<span class="pill">共 '+rows.length+' 个文件</span>'
+    +'<span class="pill">识别成功 '+ok.length+'</span>'
+    +'<span class="pill no">'+spaces.size+' 个空间</span>'
+    +'<span class="pill no">含尺寸 '+withDim+' 项</span>';
+}
+
+function renderGroups(){
+  const wrap=$("groups");wrap.innerHTML="";
+  const order=["玄关","客厅","餐厅","厨房","主卧","次卧","儿童房","书房","衣帽间","卫生间","阳台","其他"];
+  const ord=sp=>{const i=order.indexOf(sp);return i<0?99:i;};
+  const sorted=rows.slice().sort((a,b)=>{
+    if(a.ok!==b.ok) return a.ok?-1:1;
+    return ord(a.space)-ord(b.space);
+  });
+  const gs=new Map();
+  sorted.forEach(r=>{const sp=r.ok?r.space:"未识别";if(!gs.has(sp))gs.set(sp,[]);gs.get(sp).push(r);});
+  gs.forEach((list,sp)=>{
+    const g=document.createElement("div");g.className="group";
+    const h=document.createElement("div");h.className="group-h";
+    h.innerHTML='<h2>'+esc(sp)+'<span class="cnt">'+list.length+' 项</span></h2>'
+      +'<input class="gspace-edit" value="'+esc(sp)+'" placeholder="改空间名" data-sp="'+esc(sp)+'">';
+    g.appendChild(h);
+    const tw=document.createElement("div");tw.className="table-wrap";
+    tw.appendChild(renderTable(list));
+    g.appendChild(tw);
+    wrap.appendChild(g);
+  });
+  bindTable();
+  wrap.querySelectorAll(".gspace-edit").forEach(inp=>inp.addEventListener("change",()=>{
+    const old=inp.dataset.sp,nv=inp.value.trim()||old;
+    rows.filter(r=>r.ok&&r.space===old).forEach(r=>r.space=nv);
+    renderAll();
+  }));
+}
+
+function renderTable(list){
+  const t=document.createElement("table");
+  let html='<thead><tr><th>图片</th><th>空间</th><th>柜名</th><th>宽mm</th><th>高mm</th><th>深mm</th>'
+    +'<th>颜色</th><th>基材</th><th>柜体</th><th>柜门</th><th>门铰</th><th>灯带</th><th>电源适配器</th><th>灯带开关</th><th>圆弧板</th><th>异形件</th>'
+    +'<th>包含构件 / 备注</th><th>置信度</th><th>详情</th><th>来源</th></tr></thead><tbody>';
+  list.forEach(r=>{
+    if(!r.ok){
+      html+='<tr><td colspan="20" style="color:var(--err);text-align:left">'+esc(r.filename)+' — '+esc(r.error||"识别失败")+'</td></tr>';
+      return;
+    }
+    const em=r.manual_elements||{},det=r.elements||{};
+    const mark=e=>{const on=em[e]===true||em[e]===false?(em[e]===true):!!det[e];
+      return on?'<span class="elem '+(em[e]===true?'manual':'auto')+'">√</span>':'<span class="elem none">·</span>';};
+    const included=ELEMS.filter(e=>{const on=em[e]===true||em[e]===false?(em[e]===true):!!det[e];return on;}).join("、");
+    html+='<tr data-id="'+r._id+'">';
+    html+='<td class="imgcell">'+(r.image?'<img src="'+r.image+'" data-zoom="'+r._id+'" alt="">':'<label class="addimg">放图<input type="file" accept="image/*" data-img="'+r._id+'"></label>')+'</td>';
+    COLS.forEach(k=>{
+      const cls=(k==="width"||k==="height"||k==="depth")?'dim-cell editable':'editable';
+      const lab=k==="space"?"空间":k==="cabinet"?"柜名":k==="width"?"":k==="height"?"":k==="depth"?"":k==="color"?"":k==="material"?"":"备注";
+      html+='<td class="'+cls+'"><input type="text" data-col="'+k+'" data-id="'+r._id+'" value="'+esc(r[k]||"")+'" title="'+lab+'"></td>';
+    });
+    ELEMS.forEach(e=>{html+='<td>'+mark(e)+'</td>';});
+    html+='<td style="text-align:left;font-size:12px">'+esc(included)+(r.note?'<br><span style="color:var(--muted)">'+esc(r.note)+'</span>':'')+'</td>';
+    html+='<td><span class="conf '+r.confidence+'">'+esc(confName(r.confidence))+'</span></td>';
+    html+='<td><button class="detail-toggle" data-id="'+r._id+'">详情·勾选</button></td>';
+    html+='<td style="font-size:11px;word-break:break-all;max-width:130px">'+esc(r.filename)+'</td>';
+    html+='</tr>';
+    // 详情行
+    html+='<tr class="detail-row" data-detail="'+r._id+'" style="display:none"><td colspan="20">'
+      +'<div class="detail"><b>手动勾选构件</b>（补效果图/草图里没写标注的部分）：<div class="elem-check">'
+      +ELEMS.map(e=>{
+        const auto=!!det[e],on=em[e]===true;
+        return '<label class="'+(on?'on':'')+'"><input type="checkbox" data-elem="'+e+'" data-id="'+r._id+'" '+(on?'checked':'')+'>'+e+(auto?' <span style="color:var(--info);font-size:10px">(自动)</span>':'')+'</label>';
+      }).join('')+'</div><b>图上识别到的原始文字：</b><div class="ocr">'+esc(r.ocr_text||"（无文字标注）")+'</div></div></td></tr>';
+  });
+  html+='</tbody>';t.innerHTML=html;return t;
+}
+
+function confName(c){return {high:"高",medium:"中",low:"低",none:"无"}[c]||"?";}
+
+function bindTable(){
+  document.querySelectorAll("input[data-col]").forEach(inp=>inp.addEventListener("change",()=>{
+    const r=rows.find(x=>x._id===inp.dataset.id);if(r){r[inp.dataset.col]=inp.value.trim();renderSummary();}
+  }));
+  document.querySelectorAll("input[data-img]").forEach(inp=>inp.addEventListener("change",()=>{
+    const f=inp.files[0];if(!f)return;
+    const r=rows.find(x=>x._id===inp.dataset.img);if(!r)return;
+    fileToDataURL(f).then(d=>{r.image=d;renderGroups();});
+  }));
+  document.querySelectorAll("img[data-zoom]").forEach(im=>im.addEventListener("click",()=>{
+    const r=rows.find(x=>x._id===im.dataset.zoom);if(r)openModal(r.image,r.space+" "+r.cabinet);
+  }));
+  document.querySelectorAll(".detail-toggle").forEach(b=>b.addEventListener("click",()=>{
+    const d=document.querySelector('[data-detail="'+b.dataset.id+'"]');
+    if(d)d.style.display=d.style.display==="none"?"":"none";
+  }));
+  document.querySelectorAll("input[data-elem]").forEach(cb=>cb.addEventListener("change",()=>{
+    const r=rows.find(x=>x._id===cb.dataset.id);if(!r)return;
+    r.manual_elements[cb.dataset.elem]=cb.checked;
+    cb.closest("label").classList.toggle("on",cb.checked);
+    renderGroups();
+  }));
+}
+
+/* ---------- 图片预览 ---------- */
+function openModal(src,cap){$("modalImg").src=src;$("modalCap").textContent=cap||"";$("modal").classList.add("show");}
+$("modalClose").addEventListener("click",()=>$("modal").classList.remove("show"));
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("show");});
+
+/* ---------- 导出 ---------- */
+function cleanRows(){return rows.filter(r=>r.ok);}
+async function exportData(fmt){
+  const res=await fetch("/api/studio/export",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({format:fmt,rows:cleanRows()})
+  });
+  if(!res.ok){const d=await res.json().catch(()=>({}));throw new Error(d.error||"导出失败");}
+  const blob=await res.blob();
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;
+  a.download=fmt==="xlsx"?"柜体清单.xlsx":"柜体清单.csv";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  showToast("已导出 "+a.download);
+}
+$("btnXlsx").addEventListener("click",()=>exportData("xlsx").catch(e=>showToast(e.message)));
+$("btnCsv").addEventListener("click",()=>exportData("csv").catch(e=>showToast(e.message)));
+
+/* 导出图片：把清单渲染成一张 PNG */
+$("btnImg").addEventListener("click",async()=>{
+  const data=cleanRows();
+  if(!data.length){showToast("没有可导出的数据");return;}
+  const cellW=110,rowH=64,headH=46,imgS=48;
+  const cols=["空间","柜名","宽","高","深","颜色","基材","构件"];
+  const W=Math.max(700,cols.length*cellW+120+(data.some(r=>r.image)?imgS+20:0));
+  const H=headH+data.length*rowH+70;
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#1f2733";ctx.font="bold 22px sans-serif";ctx.textAlign="center";
+  ctx.fillText("柜体空间清单",W/2,30);
+  let x0=10;const hasImg=data.some(r=>r.image);if(hasImg)x0=imgS+20;
+  // 表头
+  ctx.fillStyle="#2f5fe0";ctx.font="bold 13px sans-serif";
+  const cw=cellW;
+  cols.forEach((c,i)=>{ctx.fillStyle="#2f5fe0";ctx.fillRect(x0+i*cw,headH,cw-2,34);ctx.fillStyle="#fff";ctx.fillText(c,x0+i*cw+cw/2,headH+22);});
+  // 数据行
+  for(let ri=0;ri<data.length;ri++){
+    const r=data[ri],y=headH+34+ri*rowH;
+    if(ri%2===0){ctx.fillStyle="#f7f9fc";ctx.fillRect(0,y,W,rowH);}
+    if(hasImg&&r.image){await drawImg(ctx,r.image,6,y+6,imgS,imgS);}
+    const inc=ELEMS.filter(e=>{const em=r.manual_elements||{},det=r.elements||{};return em[e]===true||(em[e]===undefined&&!!det[e]);}).join("、");
+    const vals=[r.space,r.cabinet,r.width,r.height,r.depth,r.color,r.material,inc];
+    ctx.font="13px sans-serif";
+    vals.forEach((v,i)=>{ctx.fillStyle="#1f2733";ctx.textAlign="center";wrapText(ctx,String(v||""),x0+i*cw+cw/2,y+18,cw-8,15);});
+  }
+  ctx.fillStyle="#6b7688";ctx.font="12px sans-serif";ctx.textAlign="center";
+  ctx.fillText("柜体设计工作台 生成 · "+new Date().toLocaleString("zh-CN"),W/2,H-20);
+  cv.toBlob(b=>{
+    const url=URL.createObjectURL(b),a=document.createElement("a");
+    a.href=url;a.download="柜体清单.png";document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),3000);showToast("已导出图片");
+  });
+});
+function drawImg(ctx,src,x,y,w,h){
+  return new Promise(res=>{const im=new Image();im.onload=()=>{ctx.drawImage(im,x,y,w,h);res();};im.onerror=()=>res();im.src=src;});
+}
+function wrapText(ctx,text,x,y,maxW,lh){
+  const chars=Array.from(text);let line="",yy=y;
+  for(const ch of chars){if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,yy);line=ch;yy+=lh;}else line+=ch;}
+  if(line)ctx.fillText(line,x,yy);
+}
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let tt;function showToast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800);}
+</script>
+</body>
+</html>

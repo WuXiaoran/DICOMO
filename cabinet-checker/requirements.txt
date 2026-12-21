@@ -1,0 +1,10 @@
+flask
+pdfplumber
+pymupdf
+pandas
+openpyxl
+Pillow
+pytesseract
+ezdxf
+requests
+fonttools
